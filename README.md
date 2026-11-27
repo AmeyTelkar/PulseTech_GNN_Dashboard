@@ -7,6 +7,9 @@
 **Journal:** PLOS ONE (submitted)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23858299.svg)](https://doi.org/10.5281/zenodo.23858299)
+[![Copyright ROC](https://img.shields.io/badge/Copyright_ROC-SW--2026024546-1d4ed8)](https://copyright.gov.in/SearchRoc.aspx)
+[![Code License: MIT](https://img.shields.io/badge/Code_License-MIT-green.svg)](LICENSE)
+[![Data License: CC BY 4.0](https://img.shields.io/badge/Data_License-CC_BY_4.0-lightgrey.svg)](DATA_LICENSE.md)
 
 ---
 
@@ -37,7 +40,7 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 │   ├── predictor.py               # Candidate drug–ADR link ranking
 │   ├── config.py, database.py, .env.example  # Settings (secrets only via .env)
 │   ├── verify_statistics.py       # Recomputes every PRR, ROR, IC and EBGM in S8 Table from its counts
-│   ├── verify_signal_flags.py     # Re-checks the S8 Table flags and the 419 graph count
+│   ├── verify_signal_flags.py     # Re-checks the S8 Table flags and the 423 graph count
 │   ├── test_ebgm.py               # Tests the EBGM estimator against numerical integration
 │   ├── verify_reported_counts.py  # Re-checks manuscript counts against dataset/ and S8 Table
 │   ├── figure_sources/            # LaTeX/TikZ sources for Fig 3 and S1 Fig
@@ -62,41 +65,39 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 | Quantity | Value |
 |---|---|
 | FAERS quarters loaded | 20 (2021Q1–2025Q4) |
-| Patient records | 3,420,201 |
+| Patient records (active deduplicated / raw load sum) | 3,420,201 active (3,875,098 raw minus 454,897 superseded) |
 | Records with a resolved pediatric age band | 606,334 (Neonate 23,704 · Infant 29,963 · Child 149,389 · Adolescent 403,278) |
 | Records with unresolved age (kept as an explicit Unknown band) | 2,813,867 (82.27%) |
-| Drug–ADR pairs evaluated, four resolved bands, **Q1 2025 signal cache** | 6,259 |
-| Flagged signals, four resolved bands, Q1 2025 | 5,266 |
-| … of which also meet the Evans criteria | 4,689 (89.0%) |
-| … pairs meeting EB05 > 2 (all also flagged by another criterion) | 3,516 |
-| Flagged signals reported by the dashboard, four bands + Unknown | 82,650 |
-| CHILD-band graph (Q1 2025) | 79 drug nodes, 259 ADR nodes, 500 edges |
-| … signal edges shown in the dashboard (Fig 6) | 419 (83.8%) |
-| Flagged pairs that are product-use, exposure, lack-of-effect, device or indication terms (drug labels, SIDER 4.1) | 1,461 of 5,266 (27.7%) |
-| AUC of PRR / ROR lower bound / IC025 / EB05 for label-listed events (clinical-event pairs of covered drugs) | 0.32 / 0.35 / 0.38 / 0.31 (no statistic singles out label-listed reactions) |
-| Held-out link prediction, CHILD band Q1 2025 (803 drugs, 2,537 ADRs, 11,274 edges; 5 seeds) | HANConv ROC-AUC 0.795 ± 0.011, AUPR 0.820 ± 0.013; common neighbours 0.796 / 0.816; Adamic–Adar 0.803 / 0.834; preferential attachment 0.810 / 0.861 |
-| MedDRA check | 1,381 of 1,382 adverse-event terms are current MedDRA 28.1 Preferred Terms |
+| Drug–ADR pairs evaluated, four resolved bands (`5YR_POOLED` cache, `n11 ≥ 3`) | 92,546 (2,286 suspect drugs, 5,715 MedDRA terms) |
+| Flagged signals, four resolved bands (`5YR_POOLED`) | 66,400 (2,265 flagged suspect drugs, 5,613 flagged MedDRA terms) |
+| … of which also meet the Evans criteria (`PRR ≥ 2`, `χ² ≥ 4`) | 62,981 (94.9%) |
+| … pairs meeting `EB05 > 2` (of which 7 flagged by `EB05 > 2` alone) | 45,818 (7 unique to `EB05 > 2`) |
+| Per-quarter strict signals summed across 20 individual quarter caches | 74,015 |
+| CHILD-band display graph (`5YR_POOLED`, top 500 edges) | 104 drug nodes, 265 ADR nodes, 500 edges |
+| … signal edges shown in the dashboard (Fig 6) | 423 (84.6%) |
+| Flagged pairs that are product-use, exposure, lack-of-effect, device or indication terms (SIDER 4.1) | 13,502 of 66,400 (20.3%) |
+| AUC of PRR / ROR lower bound / IC025 / EB05 for label-listed events (clinical-event pairs of covered drugs, `n = 30,628`) | 0.325 / 0.341 / 0.403 / 0.353 (0.414–0.462 including HLT-related terms; no statistic singles out label-listed reactions) |
+| Held-out link prediction, CHILD band `5YR_POOLED` (3,337 drugs, 8,172 ADRs, 118,997 edges; 5 seeds) | HANConv ROC-AUC 0.9056 ± 0.0382, AUPR 0.9089 ± 0.0416; common neighbours 0.8904 / 0.8963; Adamic–Adar 0.8942 / 0.9035; preferential attachment 0.9396 / 0.9511 |
+| MedDRA 28.1 check (`5,715` terms in `S8_Table`) | 5,669 exact active Preferred Terms + 45 Lowest Level Terms + 1 hyphenation variant (5,714 direct PT/LLT matches) |
 
-**Scope of the signal results:** S8 Table, the CHILD-band graph, the link-prediction evaluation and manuscript Tables 9, 11, 12 and 13 come from the dashboard's signal cache for the first quarter of 2025 (band denominators: 993 neonates, 1,890 infants, 11,307 children, 24,756 adolescents). They are not pooled across the 20 quarters.
+**Scope of the signal results:** S8 Table, S9 Table, the CHILD-band display graph, the link-prediction evaluation and manuscript Tables 9, 11, 12 and 13 are all computed on the unified 5-year pooled deduplicated analytical cohort (`5YR_POOLED`, 2021Q1–2025Q4, `is_superseded = FALSE`; band denominators: 23,704 neonates, 29,963 infants, 149,389 children, 403,278 adolescents).
 
-**Important:** most records in the Unknown band are for predominantly adult products, so all-band figures describe the loaded data, not a pediatric population. Only results within the four resolved bands are pediatric findings.
+**Important:** most records in the Unknown band (2,813,867 of 3,420,201; 82.27%) are for predominantly adult products, so all-band figures describe the loaded data, not a pediatric population. Every signal metric and graph result in S8 Table and Figs 2, 6–7 comes strictly from the four resolved pediatric bands.
 
 ---
 
 ## Signal Detection Criteria
 
-A drug–ADR pair is flagged as a signal if **any** of the following is met. This is the rule that reproduces every flag in S8 Table.
+A drug–ADR pair (`n11 ≥ 3`) is flagged as a signal if **any** of the following unified strict criteria is met. This single rule is used identically across `code/signal_engine.py`, S8 Table (`is_signal`), and the live dashboard (Signal Detection module and GNN Network View).
 
 | Metric | Criterion |
 |---|---|
-| PRR | PRR ≥ 2 (χ² is computed and reported but not required) |
+| PRR | PRR ≥ 2 and Yates-corrected χ² ≥ 4 |
 | ROR | ROR ≥ 2 and 95% CI lower bound > 1 |
 | IC | IC025 > 0 |
 | EBGM | EB05 > 2 |
 
-This any-method rule is more permissive than the conventional Evans criteria (PRR ≥ 2, χ² ≥ 4, n ≥ 3).
-
-**Two forms of the rule.** `is_signal()` in `code/signal_engine.py` also requires χ² ≥ 4 for the PRR criterion. That stricter form flags the same pairs except the 269 that the stored results flag on the PRR point estimate alone (4,997 instead of 5,266), and applied to the 500 CHILD-band edges it gives the 419 signal edges shown by the dashboard's GNN Network View (Fig 6). The stored rule flags 420; the extra edge is Eligard – Weight increased (n11 = 8, PRR 2.01, χ² 3.05). `code/verify_signal_flags.py` demonstrates both.
+Under this strict rule, `62,981` of the `66,400` flagged pairs (`94.9%`) satisfy Evans criteria (`PRR ≥ 2`, `χ² ≥ 4`, `n ≥ 3`), zero pairs are flagged on `PRR ≥ 2` with `χ² < 4` (`3,844` low-count leads with `χ² < 4` remain unflagged), and applied to the `CHILD` 500-edge display graph it produces all `423` signal edges (`84.6%`) displayed in Fig 6. `code/verify_signal_flags.py` verifies exact agreement between `is_signal()` in `signal_engine.py`, `S8_Table`, and the CHILD graph.
 
 ---
 
@@ -105,7 +106,7 @@ This any-method rule is more permissive than the conventional Evans criteria (PR
 | Component | Status |
 |---|---|
 | Signal-detection results (S8 Table) | Complete output with the counts n11, n1x, nx1, nxx; every PRR, ROR, IC and EBGM is recomputed from them by `code/verify_statistics.py` |
-| Signal flags, signal counts and the 419 graph count | Re-checked by `code/verify_signal_flags.py` (runs from this archive) |
+| Signal flags, signal counts and the 423 graph count | Re-checked by `code/verify_signal_flags.py` (runs from this archive) |
 | Counts reported in the manuscript | Re-checked by `code/verify_reported_counts.py` against `dataset/` and S8 Table; the script lists the few numbers that rest on the dashboard alone |
 | Comparison with drug labels (S9 Table) | Script, drug-name list and aggregate output included; rerunning needs your own SIDER 4.1 and MedDRA 28.1 copies |
 | Link-prediction evaluation (Table 12) | Script and per-seed output included (`code/evaluate_link_prediction.py`, `code/gnn_link_prediction_*.csv`); rerunning it needs the loaded database |
@@ -118,11 +119,10 @@ This any-method rule is more permissive than the conventional Evans criteria (PR
 
 <!-- Update or remove each item when it is resolved. -->
 
-1. **EBGM prior.** Only pairs with n11 ≥ 3 are stored, so the MGPS prior is fitted to a truncated sample; in all four bands the fit converges to an almost single-component prior. EBGM for pairs with very small expected counts is best read as a ranking. (The EBGM values were regenerated with the corrected estimator; `code/verify_statistics.py` reproduces them.)
-2. **Single quarter.** The signal results are the Q1 2025 signal cache, not a pooled 20-quarter analysis.
-3. **Front end.** The dashboard's web front end and web API are not included.
-4. **Graph model.** On held-out CHILD-band edges the HANConv model performs comparably to common neighbours and below Adamic–Adar and preferential attachment; its rankings of unreported pairs are exploratory.
-5. **Flags are not adverse reactions by default.** About a quarter of the flagged pairs are product-use, exposure, lack-of-effect, device or indication terms, and the statistics do not rank label-listed reactions higher (S9 Table). Review flags by term category.
+1. **EBGM prior.** Only pairs with n11 ≥ 3 are stored, so the MGPS prior is fitted to a truncated sample; in all four bands the fit converges towards near-boundary mixtures. EBGM for pairs with very small expected counts is best read as a ranking. (`code/verify_statistics.py` reproduces all 92,546 pairs to < 1%.)
+2. **Front end.** The dashboard's web front end and web API are not included.
+3. **Graph model.** On held-out 5-year pooled CHILD-band edges (3,337 drugs, 8,172 ADRs, 118,997 edges) the HANConv model beats common neighbours and Adamic–Adar on mean score (0.9056 / 0.9089) while trailing preferential attachment (0.9396 / 0.9511) across every seed; its rankings of unreported pairs remain exploratory prompts for analyst review.
+4. **Flags are not adverse reactions by default.** About one fifth (20.3%) of the 66,400 flagged pairs are product-use, exposure, lack-of-effect, device or indication terms, and the statistics do not rank label-listed reactions higher (S9 Table). Review flags by term category.
 
 IC is computed as log2((n11 + 0.5)/(E + 0.5)) (`code/analytics_ic.py`), as stated in the manuscript's Eq 2.
 
@@ -134,7 +134,7 @@ Python 3.9+ with `pandas`, `openpyxl`, `numpy` and `scipy`:
 
 ```
 pip install pandas openpyxl numpy scipy
-python code/verify_statistics.py      # about 1 minute
+python code/verify_statistics.py      # ~3 seconds (vectorized EBGM)
 python code/verify_signal_flags.py
 python code/verify_reported_counts.py
 python code/test_ebgm.py
@@ -161,9 +161,11 @@ Each script prints PASS or FAIL for every number it checks and exits with status
 
 ---
 
-## License
+## License and Copyright Registration
 
-- **Code** (`code/`): MIT License, see `LICENSE`.
-- **Data, tables, figures and documents** (`dataset/`, `Supplementary_Information/`, `Submission_Figures/`, README files): Creative Commons Attribution 4.0 International (CC BY 4.0), see `DATA_LICENSE.md`.
+- **Code** (`code/`): MIT License, see [`LICENSE`](LICENSE).
+- **Data, tables, figures and documents** (`dataset/`, `Supplementary_Information/`, `Submission_Figures/`, README files): Creative Commons Attribution 4.0 International (CC BY 4.0), see [`DATA_LICENSE.md`](DATA_LICENSE.md).
+- **Statutory Copyright Registration (India):** `PulseTech FAERS Pediatric ADR Dashboard`, Certificate / ROC No. **`SW-2026024546`** (Application / Diary No. `SW-26162/2026-CO`; filed 4 June 2026, issued 27 November 2026; Registered Authors & Owners: Atherv Deepak Telkar and Amey Deepak Telkar).
+  - **Verify in the Official Register:** [Copyright Office, Government of India — Search Register of Copyrights](https://copyright.gov.in/SearchRoc.aspx) (search ROC No. `SW-2026024546` or Diary No. `SW-26162/2026-CO`) · [Application Status Portal](https://copyright.gov.in/frmStatusGenUser.aspx) · [Intellectual Property India (`ipindia.gov.in`)](https://ipindia.gov.in/) · [Full Registration Notice](DATA_LICENSE.md#statutory-software-copyright-registration-india)
 
 FAERS data are a public FDA resource; MedDRA is licensed from the MSSO and no MedDRA dictionary files are included.

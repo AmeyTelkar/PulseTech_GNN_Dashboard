@@ -1,5 +1,5 @@
 # Source: app/gnn/trainer.py
-# Deposited with PulseTech PLOS ONE package (V6)
+# Deposited with PulseTech PLOS ONE package (V12 Live Sync)
 # Credentials and hard-coded paths have been replaced with environment variables.
 
 """
@@ -235,5 +235,24 @@ def train_gnn_for_age_group(
     return training_status[model_key]
 
 
-# Backward-compatible alias for ablation
-finetune_on_pediatric = train_gnn_for_age_group
+def finetune_on_pediatric(
+    demo_df,
+    drug_df,
+    reac_df,
+    model_key: str,
+    epochs: int = 100,
+    device: str = "cpu",
+    use_cohort_nodes: bool = True,
+    use_co_admin_edges: bool = False,
+) -> dict:
+    """Backward-compatible wrapper used by app/gnn/ablation.py (runs on CPU)."""
+    _ = device
+    return train_gnn_for_age_group(
+        demo_df,
+        drug_df,
+        reac_df,
+        model_key,
+        epochs=epochs,
+        use_cohort_nodes=use_cohort_nodes,
+        use_co_admin_edges=use_co_admin_edges,
+    )

@@ -2,21 +2,17 @@
 Reproduce the Signal flags reported in the PulseTech manuscript from the
 deposited results.
 
-PulseTech uses two versions of the signal rule, and this script shows which
-published number comes from which:
+Both S8 Table (5YR_POOLED signal cache, 92,546 evaluated pairs) and
+signal_engine.is_signal() use the same unified strict rule:
 
-  Stored-results rule (manuscript Methods; S8 Table "is_signal" column)
-      n11 >= 3 AND ( PRR >= 2
-                     OR (ROR >= 2 AND ROR 95% CI lower bound > 1)
-                     OR IC025 > 0
-                     OR EB05 > 2 )
+    n11 >= 3 AND ( (PRR >= 2 AND chi-square >= 4)
+                   OR (ROR >= 2 AND ROR 95% CI lower bound > 1)
+                   OR IC025 > 0
+                   OR EB05 > 2 )
 
-  Code rule (is_signal() in signal_engine.py, read from that file unchanged)
-      as above, but the PRR criterion also requires chi-square >= 4.
-
-The code rule leaves unflagged exactly the pairs that the stored results flag
-on the PRR point estimate alone (the 269 "lowest-priority leads" in the
-manuscript), and applied to the CHILD-band graph it gives the 419 signal edges
+Applied across S8 Table this reproduces all 66,400 flagged pairs (zero pairs
+flagged on the PRR point estimate alone when chi-square < 4), and applied to
+the 500-edge CHILD-band graph workbook it reproduces all 423 signal edges
 shown by the dashboard's GNN Network View (Fig 6).
 
 Usage (from the repository root or from code/):
@@ -33,17 +29,18 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 S8 = ROOT / "Supplementary_Information" / "S8_Table_Complete_Signal_Detection.xlsx"
-GRAPH = ROOT / "dataset" / "CHILD_Band_79Drugs_259ADRs_Graph.xlsx"
+GRAPH = ROOT / "dataset" / "CHILD_Band_104Drugs_265ADRs_Graph.xlsx"
 BANDS = ["NEONATE", "INFANT", "CHILD", "ADOLESCENT"]
 
-# Values stated in the manuscript (V5).
+# Values stated in the manuscript (V12 Live 5YR_POOLED Sync).
 EXPECTED = {
-    "pairs evaluated, four resolved bands": 6259,
-    "flagged, stored-results rule": 5266,
-    "flagged and meeting Evans (PRR>=2, chi2>=4, n11>=3)": 4689,
-    "flagged on the PRR point estimate alone": 269,
+    "pairs evaluated, four resolved bands": 92546,
+    "flagged, unified strict rule (S8 Table)": 66400,
+    "flagged and meeting Evans (PRR>=2, chi2>=4, n11>=3)": 62981,
+    "flagged on the PRR point estimate alone": 0,
+    "low-count PRR >= 2 leads left unflagged (chi2 < 4)": 3844,
     "CHILD graph edges": 500,
-    "CHILD graph signal edges, dashboard (Fig 6)": 419,
+    "CHILD graph signal edges, dashboard (Fig 6)": 423,
 }
 
 
@@ -74,7 +71,7 @@ def clean(value):
 def stored_rule(row):
     if (row.get("n11") or 0) < 3:
         return False
-    prr_ok = (row.get("prr") or 0) >= 2
+    prr_ok = (row.get("prr") or 0) >= 2 and (row.get("prr_chi2") or 0) >= 4
     ror_ok = (row.get("ror") or 0) >= 2 and (row.get("ror_ci_lower") or 0) > 1
     ic_ok = row.get("ic025") is not None and row["ic025"] > 0
     eb_ok = row.get("eb05") is not None and row["eb05"] > 2
@@ -110,10 +107,11 @@ def main():
         print(f"  {band:<11}{len(sub):>6,}{sum(map(stored_rule, sub)):>8,}{sum(map(code_rule, sub)):>8,}")
 
     results["pairs evaluated, four resolved bands"] = len(rows)
-    results["flagged, stored-results rule"] = sum(stored)
+    results["flagged, unified strict rule (S8 Table)"] = sum(stored)
     results["flagged and meeting Evans (PRR>=2, chi2>=4, n11>=3)"] = sum(s and e for s, e in zip(stored, ev))
-    prr_only = [s and not c for s, c in zip(stored, code)]
-    results["flagged on the PRR point estimate alone"] = sum(prr_only)
+    results["flagged on the PRR point estimate alone"] = sum(s and not c for s, c in zip(stored, code))
+    prr_excluded = [((r.get("n11") or 0) >= 3 and (r.get("prr") or 0) >= 2) and not code_rule(r) for r in rows]
+    results["low-count PRR >= 2 leads left unflagged (chi2 < 4)"] = sum(prr_excluded)
     extra_code = sum(c and not s for s, c in zip(stored, code))
 
     # CHILD-band graph (500 edges)
@@ -134,10 +132,10 @@ def main():
         failures += not ok
         print(f"  [{'PASS' if ok else 'FAIL'}] {key}: {got:,} (manuscript {want:,})")
 
-    print("\nHow the two rules relate:")
-    print(f"  code rule flags {sum(code):,} pairs = {sum(stored):,} - {sum(prr_only):,} PRR-only flags;"
-          f" pairs flagged by the code rule but not the stored rule: {extra_code}")
-    print(f"  CHILD graph: stored flag {g_pub}, stored rule {g_stored}, code rule {g_code}")
+    print("\nConsistency between stored S8 Table flag and signal_engine.is_signal():")
+    print(f"  code rule flags {sum(code):,} pairs; stored strict rule flags {sum(stored):,};"
+          f" unflagged PRR>=2 leads (chi2<4): {sum(prr_excluded)}")
+    print(f"  CHILD graph: stored flag {g_pub}, strict rule {g_stored}, code rule {g_code}")
     for r in grows:
         if stored_rule(r) and not code_rule(r):
             print(f"    edge flagged only by the stored rule: {r['Drug']} - {r['ADR']}"

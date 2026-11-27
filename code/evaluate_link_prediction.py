@@ -4,7 +4,8 @@ evaluate_link_prediction.py -- held-out link-prediction evaluation of PediatricA
 Trains the PediatricADRHAN model with exactly the settings of gnn_trainer.py / Table 5
 (2 HANConv layers, 64 hidden, 32 output, 4 heads, 100 epochs, Adam, LR 0.01,
 weight decay 1e-4, validation ROC-AUC every 5 epochs with best-checkpoint restore,
-80/10/10 RandomLinkSplit on drug-ADR edges) on the CHILD band of the Q1 2025 data,
+80/10/10 RandomLinkSplit on drug-ADR edges) on the CHILD band across the pooled
+deduplicated 20-quarter dataset (quarter='ALL' / 5YR_POOLED),
 for 5 random seeds. For every seed the same held-out test edges (positives plus the
 equal number of negatives sampled by RandomLinkSplit) are also scored with three
 classical link-prediction heuristics, adapted to the bipartite drug-ADR graph:
@@ -24,7 +25,7 @@ Output: gnn_link_prediction_results.csv (one row per seed and method) and a summ
 Input: a loaded PulseTech PostgreSQL database (not included in this archive), read
 through DATABASE_URL_SYNC, e.g.
     set DATABASE_URL_SYNC=postgresql+psycopg2://USER:PASSWORD@localhost:5432/faers_pediatric
-    python evaluate_link_prediction.py --quarter 2025Q1 --age-group CHILD --seeds 0 1 2 3 4
+    python evaluate_link_prediction.py --quarter ALL --age-group CHILD --seeds 0 1 2 3 4
 """
 import argparse
 import math
@@ -58,19 +59,24 @@ def load_frames(quarter: str):
     if not url:
         sys.exit("Set DATABASE_URL_SYNC to the PulseTech PostgreSQL database.")
     eng = create_engine(url)
-    q = "AND source_quarter = :q" if quarter != "ALL" else ""
-    p = {"q": quarter} if quarter != "ALL" else {}
+    use_q = quarter not in (None, "", "ALL", "5YR_POOLED")
+    q_d = "AND source_quarter = :q" if use_q else ""
+    q_m = "AND m.source_quarter = :q" if use_q else ""
+    p = {"q": quarter} if use_q else {}
     with eng.connect() as c:
         demo = pd.DataFrame(c.execute(text(
             "SELECT primaryid, age_group FROM demographics "
-            f"WHERE age_group IS NOT NULL AND is_superseded = FALSE {q}"), p).fetchall(),
+            f"WHERE age_group IS NOT NULL AND is_superseded = FALSE {q_d}"), p).fetchall(),
             columns=["primaryid", "age_group"])
         drug = pd.DataFrame(c.execute(text(
-            "SELECT primaryid, drugname_normalized, role_cod FROM drugs "
-            f"WHERE is_superseded = FALSE {q}"), p).fetchall(),
+            "SELECT dr.primaryid, dr.drugname_normalized, dr.role_cod FROM drugs dr "
+            "JOIN demographics m ON dr.primaryid = m.primaryid "
+            f"WHERE dr.is_superseded = FALSE AND m.is_superseded = FALSE AND m.age_group IS NOT NULL AND dr.role_cod = 'PS' {q_m}"), p).fetchall(),
             columns=["primaryid", "drugname_normalized", "role_cod"])
         reac = pd.DataFrame(c.execute(text(
-            f"SELECT primaryid, pt_term FROM reactions WHERE is_superseded = FALSE {q}"), p).fetchall(),
+            "SELECT r.primaryid, r.pt_term FROM reactions r "
+            "JOIN demographics m ON r.primaryid = m.primaryid "
+            f"WHERE r.is_superseded = FALSE AND m.is_superseded = FALSE AND m.age_group IS NOT NULL {q_m}"), p).fetchall(),
             columns=["primaryid", "pt_term"])
     return demo, drug, reac
 
@@ -161,7 +167,7 @@ def heuristic_scores(test_d):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--quarter", default="2025Q1")
+    ap.add_argument("--quarter", default="ALL")
     ap.add_argument("--age-group", default="CHILD")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     ap.add_argument("--out", default=os.path.dirname(os.path.abspath(__file__)))

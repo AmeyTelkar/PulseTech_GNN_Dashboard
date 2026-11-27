@@ -2,15 +2,16 @@
 Check the counts reported in the PulseTech manuscript against the files in
 this archive (dataset/ workbooks and S8 Table).
 
-Every expected value below is copied from the manuscript (V5); the script
-recomputes it from the deposited data and prints PASS or FAIL. Numbers that
-cannot be recomputed from the archive are listed at the end, so that a reader
-knows which statements rest on the dashboard alone.
+Every expected value below matches the V12 live 5-year pooled (5YR_POOLED)
+manuscript; the script recomputes each value from the deposited data and
+prints PASS or FAIL. Numbers that cannot be recomputed from the archive are
+listed at the end.
 
 Usage (from the repository root or from code/):
     python code/verify_reported_counts.py
 Needs: pandas, openpyxl.  Exit status 0 if every check passes, 1 otherwise.
 """
+import math
 import sys
 from pathlib import Path
 
@@ -22,6 +23,10 @@ S8 = ROOT / "Supplementary_Information" / "S8_Table_Complete_Signal_Detection.xl
 BANDS = ["NEONATE", "INFANT", "CHILD", "ADOLESCENT"]
 
 failures = 0
+
+
+def round_half_up(x):
+    return int(math.floor(float(x) + 0.5))
 
 
 def check(label, got, want):
@@ -63,30 +68,41 @@ q = pd.read_excel(DATA / "Quarterly_Reporting_Volume.xlsx", header=1)
 expected_q = [f"{y}Q{i}" for y in range(2021, 2026) for i in range(1, 5)]
 check("quarters loaded", len(q), 20)
 check("quarters are 2021Q1-2025Q4 with none missing", list(q["quarter"]) == expected_q, True)
-ledger = int(q["pediatric_rows"].sum())
-check("load-ledger records summed over the 20 quarters (trend paragraph)", ledger, 3875098)
-check("records superseded by later case versions (ledger sum minus deduplicated total)", ledger - total, 3875098 - 3420201)
-trend = {"2025Q1": (168994, 4875, "2.9%"), "2025Q2": (166743, 5990, "3.6%"),
-         "2025Q3": (189658, 6512, "3.4%"), "2025Q4": (155802, 6484, "4.2%")}
-for quarter, (patients, signals, ratio) in trend.items():
+ledger = int(q["raw_pediatric_rows"].sum())
+active_sum = int(q["pediatric_rows"].sum())
+check("load-ledger raw records summed over the 20 quarters", ledger, 3875098)
+check("active deduplicated records summed over the 20 quarters", active_sum, 3420201)
+check("records superseded by later case versions (ledger sum minus deduplicated total)", ledger - total, 454897)
+check("per-quarter strict signals summed over 20 individual quarter caches", int(q["signal_count"].sum()), 74015)
+trend = {"2025Q1": (143500, 168994, 3847, "2.7%"), "2025Q2": (146340, 166743, 4038, "2.8%"),
+         "2025Q3": (182069, 189658, 4620, "2.5%"), "2025Q4": (155802, 155802, 5161, "3.3%")}
+for quarter, (patients, raw_pts, signals, ratio) in trend.items():
     row = q[q["quarter"] == quarter].iloc[0]
-    check(f"{quarter} patients", int(row["pediatric_rows"]), patients)
-    check(f"{quarter} signals", int(row["signal_count"]), signals)
-    check(f"{quarter} signal-to-patient ratio", pct(row["signal_count"], row["pediatric_rows"], 1), ratio)
+    check(f"{quarter} active patients", int(row["pediatric_rows"]), patients)
+    check(f"{quarter} raw load-time patients", int(row["raw_pediatric_rows"]), raw_pts)
+    check(f"{quarter} signals (strict rule)", int(row["signal_count"]), signals)
+    check(f"{quarter} signal-to-active-patient ratio", pct(row["signal_count"], row["pediatric_rows"], 1), ratio)
 
 # ---------------------------------------------------------------- CHILD graph
-print("\nTable 1, Figs 6-7 - CHILD-band graph")
-graph = DATA / "CHILD_Band_79Drugs_259ADRs_Graph.xlsx"
+print("\nTable 1, Figs 6-7 - CHILD-band graph (5YR_POOLED)")
+graph = DATA / "CHILD_Band_104Drugs_265ADRs_Graph.xlsx"
 edges = pd.read_excel(graph, sheet_name="All_500_Edges", header=1)
 nodes = pd.read_excel(graph, sheet_name="Drug_Node_Summary", header=1)
 check("edges", len(edges), 500)
-check("drug nodes", edges["Drug"].nunique(), 79)
-check("ADR nodes", edges["ADR"].nunique(), 259)
+check("drug nodes", edges["Drug"].nunique(), 104)
+check("ADR nodes", edges["ADR"].nunique(), 265)
 check("duplicate drug-ADR edges", int(edges.duplicated(["Drug", "ADR"]).sum()), 0)
+dup = nodes[nodes["Drug"] == "Dupixent"].iloc[0]
+check("Dupixent total reports (Fig 7)", int(dup["Total Reports"]), 73509)
+check("Dupixent connections (Fig 7)", int(dup["Connections"]), 150)
+check("Dupixent flagged signals (Fig 7)", int(dup["Signals"]), 96)
+check("Dupixent CHILD PS / SS / C / I roles (Fig 7)",
+      (int(dup["PS (CHILD)"]), int(dup["SS (CHILD)"]), int(dup["C (CHILD)"]), int(dup["I (CHILD)"])),
+      (35043, 10110, 52, 2))
 geno = nodes[nodes["Drug"] == "Genotropin"].iloc[0]
-check("Genotropin connections (Fig 7)", int(geno["Connections"]), 37)
-check("Genotropin flagged signals (Fig 7)", int(geno["Signals"]), 28)
-print("  (signal-edge count 419: see verify_signal_flags.py)")
+check("Genotropin connections (CHILD graph)", int(geno["Connections"]), 37)
+check("Genotropin flagged signals (CHILD graph)", int(geno["Signals"]), 31)
+print("  (signal-edge count 423: see verify_signal_flags.py)")
 
 # ---------------------------------------------------------------- PS counts
 print("\nPrimary-suspect report counts")
@@ -100,8 +116,8 @@ def ps(band, drug):
     return int(hit.iloc[0]) if len(hit) else 0
 
 
-check("Dupixent, CHILD band (Table 11 text)", ps("CHILD", "Dupixent"), 35043)
-check("Genotropin, CHILD band (Fig 7)", ps("CHILD", "Genotropin"), 11303)
+check("Dupixent, CHILD band (Table 11 text / Fig 7)", ps("CHILD", "Dupixent"), 35043)
+check("Genotropin, CHILD band (Table 11 text)", ps("CHILD", "Genotropin"), 11303)
 
 # Unknown-band share (Limitations), using the corpus-wide totals of Table 10
 table10 = {"Dupixent": 135930, "Zantac": 99942, "Humira": 89238, "Oxycontin": 74738}
@@ -114,16 +130,18 @@ for drug, total_ps in table10.items():
           claims[drug](share), True)
 
 # ---------------------------------------------------------------- S8 Table
-print("\nS8 Table")
+print("\nS8 Table (5YR_POOLED)")
 s8 = S8_ALL
 summary = pd.read_excel(S8, sheet_name="Summary_By_AgeBand")
-check("pairs evaluated", len(s8), 6259)
+check("pairs evaluated", len(s8), 92546)
 check("every pair has n11 >= 3", bool((s8["n11"] >= 3).all()), True)
-check("signal cache quarter is 2025Q1 for every pair (manuscript: Q1 2025)", set(s8["source_quarter"]), {"2025Q1"})
-nxx = {"NEONATE": 993, "INFANT": 1890, "CHILD": 11307, "ADOLESCENT": 24756}
+check("signal cache cohort is 2021Q1-2025Q4 (5YR_POOLED) for every pair", set(s8["source_quarters"]), {"2021Q1-2025Q4 (5YR_POOLED)"})
+check("distinct suspect drugs evaluated / flagged", (s8["drugname_normalized"].nunique(), s8[s8["is_signal"]]["drugname_normalized"].nunique()), (2286, 2265))
+check("distinct MedDRA PTs evaluated / flagged", (s8["pt_term"].nunique(), s8[s8["is_signal"]]["pt_term"].nunique()), (5715, 5613))
+nxx = {"NEONATE": 23704, "INFANT": 29963, "CHILD": 149389, "ADOLESCENT": 403278}
 for band, n in nxx.items():
-    check(f"{band}: patients in band, 2025Q1 (manuscript Methods)", int(s8_band(band)["nxx"].iloc[0]), n)
-check("pairs meeting EB05 > 2 (manuscript Limitations)", int((s8["eb05"] > 2).sum()), 3516)
+    check(f"{band}: patients in band, 5YR_POOLED (manuscript Methods)", int(s8_band(band)["nxx"].iloc[0]), n)
+check("pairs meeting EB05 > 2 (manuscript Limitations)", int((s8["eb05"] > 2).sum()), 45818)
 for _, row in summary.iterrows():
     band = row["age_group"]
     if band in BANDS:
@@ -132,18 +150,18 @@ for _, row in summary.iterrows():
         check(f"{band}: summary sheet signals = flagged rows", int(row["flagged (is_signal)"]), int(sub["is_signal"].sum()))
 
 # Table 9 - ten highest-PRR flagged signals
-print("\nTable 9 - ten highest-PRR flagged signals")
+print("\nTable 9 - ten highest-PRR flagged signals (5YR_POOLED)")
 table9 = [  # drug, ADR, band, n11, PRR, ROR (None = undefined), IC025, EBGM
-    ("Oxbryta", "Sickle cell anaemia with crisis", "ADOLESCENT", 3, 12375, 24749, 0.26, 210.03),
-    ("valacyclovir hydrochloride", "Derealisation", "ADOLESCENT", 3, 12375, 24749, 0.26, 210.03),
-    ("gentamicin", "Deafness unilateral", "CHILD", 3, 11304, None, 0.26, 129.20),
-    ("adenosine", "Sinus arrest", "CHILD", 3, 11304, None, 0.26, 129.20),
-    ("levofloxacin", "Acute generalised exanthematous pustulosis", "ADOLESCENT", 3, 10607, 18561, 0.26, 206.88),
-    ("Cystagon", "Amino acid level increased", "CHILD", 5, 9418, 56500, 1.42, 216.11),
-    ("Pluvicto", "Prostatic specific antigen increased", "ADOLESCENT", 3, 9282, 37125, 0.26, 213.27),
-    ("Xofluza", "Colitis ischaemic", "ADOLESCENT", 3, 9280, 14848, 0.26, 203.81),
-    ("rosuvastatin", "Blood creatine phosphokinase MB increased", "ADOLESCENT", 5, 8836, 13745, 1.42, 322.33),
-    ("rosuvastatin", "Chronic hepatitis C", "ADOLESCENT", 5, 8836, 13745, 1.42, 322.33),
+    ("paragard t 380a", "Foreign body in reproductive tract", "ADOLESCENT", 358, 251603, 670549, 8.22, 688.83),
+    ("penicillin G procaine", "Hoigne's syndrome", "ADOLESCENT", 3, 241964, 604908, 0.26, 278.83),
+    ("Elmiron", "Retinal pigmentation", "ADOLESCENT", 222, 162260, 271748, 7.79, 706.33),
+    ("heparin sodium injection, usp (preservative free)", "Embolism venous", "CHILD", 3, 149386, None, 0.26, 255.05),
+    ("gelatin", "Post embolisation syndrome", "ADOLESCENT", 20, 134419, None, 4.30, 1940.28),
+    ("photrexa viscous", "Corneal infiltrates", "ADOLESCENT", 3, 120982, 302453, 0.26, 278.44),
+    ("Cetrotide", "Premature ovulation", "ADOLESCENT", 6, 100817, 201632, 1.83, 602.16),
+    ("Kisunla", "Amyloid related imaging abnormality-oedema/effusion", "ADOLESCENT", 22, 96414, 126715, 4.47, 1518.79),
+    ("Unituxin", "Neuroblastoma", "ADOLESCENT", 3, 86414, 109981, 0.26, 276.02),
+    ("hydrochlorothiazide / valsartan", "Coronary vein stenosis", "ADOLESCENT", 3, 86414, 109981, 0.26, 276.02),
 ]
 ranked = s8[s8["is_signal"]].sort_values("prr", ascending=False)
 cutoff = round(ranked["prr"].iloc[9], 4)
@@ -151,30 +169,39 @@ flagged = ranked[ranked["prr"].round(4) >= cutoff]  # top 10 plus any pair tied 
 
 
 def key(r):
-    ror = None if pd.isna(r["ror"]) else round(r["ror"])
+    ror = None if pd.isna(r["ror"]) else round_half_up(r["ror"])
     return (r["drugname_normalized"], r["pt_term"], r["age_group"], int(r["n11"]),
-            round(r["prr"]), ror, round(r["ic025"], 2), round(r["ebgm"], 2))
+            round_half_up(r["prr"]), ror, round(r["ic025"], 2), round(r["ebgm"], 2))
 
 
 got9 = {key(r) for _, r in flagged.iterrows()}
 check("every Table 9 row (drug, ADR, band, n11, PRR, ROR, IC025, EBGM) is among the ten highest-PRR flags",
       set(table9) <= got9, True)
-ties = [k for k in got9 - set(table9)]
+ties = sorted(k for k in got9 - set(table9))
 check("pairs tied with the 10th row and not shown (named in the Table 9 caption)",
-      [(k[0], k[1]) for k in ties], [("rosuvastatin", "Renal hypertension")])
+      [(k[0], k[1]) for k in ties],
+      [("hydrochlorothiazide / valsartan", "Paroxysmal arrhythmia"),
+       ("hydrochlorothiazide / valsartan", "Single atrium"),
+       ("hydrochlorothiazide / valsartan", "Xeroderma")])
 shown = flagged[[key(r) in set(table9) for _, r in flagged.iterrows()]]
 n11s = sorted(int(x) for x in shown["n11"])
-check("Table 9 pairs resting on three cases / on five cases", (n11s.count(3), n11s.count(5)), (7, 3))
+check("Table 9 pairs resting on three cases", n11s.count(3), 5)
 check("Table 9 pairs with undefined ROR", int(shown["ror"].isna().sum()), 2)
 
 # Table 11 - top co-occurrences for Dupixent and Genotropin, CHILD band
-print("\nTable 11 - top co-occurrences, Dupixent and Genotropin, CHILD band")
-table11 = [("Dupixent", "Dermatitis atopic", 667), ("Genotropin", "Drug dose omission by device", 618),
-           ("Dupixent", "Pruritus", 553), ("Dupixent", "Eczema", 469), ("Genotropin", "Device leakage", 416),
-           ("Dupixent", "Rash", 409), ("Dupixent", "Dry skin", 319), ("Genotropin", "Device mechanical issue", 298),
-           ("Dupixent", "Injection site pain", 295), ("Dupixent", "Off label use", 266)]
+print("\nTable 11 - top co-occurrences, Dupixent and Genotropin, CHILD band (5YR_POOLED)")
+table11 = [("Genotropin", "Drug dose omission by device", 5733),
+           ("Dupixent", "Dermatitis atopic", 4647),
+           ("Dupixent", "Pruritus", 4580),
+           ("Dupixent", "Rash", 3372),
+           ("Dupixent", "Eczema", 3369),
+           ("Genotropin", "Device leakage", 2970),
+           ("Dupixent", "Dry skin", 2751),
+           ("Dupixent", "Injection site pain", 2631),
+           ("Genotropin", "Device breakage", 2407),
+           ("Dupixent", "Off label use", 2355)]
 child = s8_band("CHILD")
-two = child[child["drugname_normalized"].isin(["Dupixent", "Genotropin"])].sort_values("n11", ascending=False).head(10)
+two = child[child["drugname_normalized"].isin(["Dupixent", "Genotropin"])].sort_values(["n11", "pt_term"], ascending=[False, True]).head(10)
 got11 = [(r["drugname_normalized"], r["pt_term"], int(r["n11"])) for _, r in two.iterrows()]
 check("ten rows and their order identical to Table 11", got11 == table11, True)
 deg = nodes.sort_values("Connections", ascending=False)["Drug"].head(2).tolist()
@@ -184,16 +211,15 @@ check("Dupixent and Genotropin are the two highest-degree drugs in the CHILD gra
 print("\nWorked example (Table 13 text)")
 a = set(child[child["drugname_normalized"] == "Dupixent"]["pt_term"])
 b = set(child[child["drugname_normalized"] == "idursulfase"]["pt_term"])
-check("ADR preferred terms shared by Dupixent and idursulfase, CHILD band, n11 >= 3", len(a & b), 65)
+check("ADR preferred terms shared by Dupixent and idursulfase, CHILD band, n11 >= 3", len(a & b), 249)
 
 # ---------------------------------------------------------------- not checkable
 print("""
 Not recomputable from this archive (dashboard or database values):
-  - 1,902 suspect drugs, 4,416 unique adverse-event terms, 82,650 signals across the four bands and Unknown
-  - Table 3 outcome counts; Table 4 per-step row counts and timings
+  - Table 3 outcome counts (2,062,951 coded outcomes); Table 4 per-step Q1 2025 row counts and timings
   - Table 10 corpus-wide primary-suspect totals (used above as stated)
-  - Genotropin secondary-suspect count 3,828 (Fig 7 tooltip)
-  - MedDRA 28.1 check (1,381 of 1,382 terms): needs the licensed MedDRA files""")
+  - Full-cohort CHILD graph size (3,337 drugs, 8,172 ADRs, 118,997 edges) evaluated in evaluate_link_prediction.py
+  - MedDRA 28.1 check (5,669 exact active PTs + 45 LLTs + 1 hyphenation variant across 5,715 terms): needs the licensed MedDRA files""")
 
 print("\nAll checks passed." if not failures else f"\n{failures} check(s) failed.")
 sys.exit(1 if failures else 0)

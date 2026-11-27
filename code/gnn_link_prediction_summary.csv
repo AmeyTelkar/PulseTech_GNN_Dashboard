@@ -1,5 +1,5 @@
 method,roc_auc_mean,roc_auc_sd,aupr_mean,aupr_sd
-PediatricADRHAN (HANConv),0.7951,0.0106,0.82,0.0126
-Common neighbours,0.7964,0.0123,0.8162,0.0112
-Adamic-Adar,0.8026,0.012,0.8338,0.0106
-Preferential attachment,0.8096,0.0135,0.8612,0.0108
+PediatricADRHAN (HANConv),0.9056,0.0382,0.9089,0.0416
+Common neighbours,0.8904,0.0012,0.8963,0.001
+Adamic-Adar,0.8942,0.0014,0.9035,0.001
+Preferential attachment,0.9396,0.0014,0.9511,0.0009

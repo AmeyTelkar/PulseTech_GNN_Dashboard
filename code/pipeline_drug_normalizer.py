@@ -1,5 +1,5 @@
 # Source: app/pipeline/drug_normalizer.py
-# Deposited with PulseTech PLOS ONE package (V6)
+# Deposited with PulseTech PLOS ONE package (V12 Live Sync)
 # Credentials and hard-coded paths have been replaced with environment variables.
 
 """
@@ -151,9 +151,9 @@ def normalize_route(drug_df: pd.DataFrame) -> pd.DataFrame:
     # Map known route variants
     route_mapped = route_raw.map(ROUTE_NORM_MAP)
 
-    # Use mapped value if available, else keep original (cleaned), else None
+    # Use mapped value if available, else keep original (cleaned), else NaN
     drug_df["route_normalized"] = route_mapped.fillna(
-        route_raw.where(~is_null_route, other=None)
+        route_raw.where(~is_null_route)
     )
 
     return drug_df

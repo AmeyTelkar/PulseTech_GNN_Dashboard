@@ -1,7 +1,8 @@
 # Source: app/database.py
-# Deposited with PulseTech PLOS ONE package (V6)
+# Deposited with PulseTech PLOS ONE package (V12 Live Sync)
 # Credentials and hard-coded paths have been replaced with environment variables.
 
+from collections.abc import AsyncGenerator
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from sqlalchemy import create_engine
@@ -24,7 +25,7 @@ class Base(DeclarativeBase):
     pass
 
 
-async def get_db() -> AsyncSession:
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_factory() as session:
         try:
             yield session

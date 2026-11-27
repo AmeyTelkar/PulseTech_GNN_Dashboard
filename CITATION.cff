@@ -6,9 +6,11 @@ authors:
   - family-names: "Telkar"
     given-names: "Atherv"
     affiliation: "School of Computing, Maharashtra Institute of Technology (MIT) Vishwaprayag University, Solapur, Maharashtra, India"
+    orcid: "https://orcid.org/0009-0008-6422-7614"
   - family-names: "Telkar"
     given-names: "Amey"
     affiliation: "School of Computing, Maharashtra Institute of Technology (MIT) Vishwaprayag University, Solapur, Maharashtra, India"
+    orcid: "https://orcid.org/0009-0000-5133-6012"
   - family-names: "Javalgikar"
     given-names: "Akshay"
     affiliation: "School of Pharmacy, Maharashtra Institute of Technology (MIT) Vishwaprayag University, Solapur, Maharashtra, India"
@@ -39,3 +41,4 @@ keywords:
   - "MedDRA"
   - "ICH E11"
 # Code: MIT (LICENSE); data, tables, figures and documents: CC BY 4.0 (DATA_LICENSE.md).
+# Software Copyright Registration (India): Reg. No. SW-2026024546 (Diary No. SW-26162/2026-CO; filed 2026-06-04, issued 2026-11-27; Title: "PulseTech FAERS Pediatric ADR Dashboard").

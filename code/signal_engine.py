@@ -3,18 +3,19 @@ Signal Detection Engine — builds contingency tables and computes all 4 metrics
 Uses role_cod = 'PS' (Primary Suspect) only.
 VECTORIZED: Computes all pairs in one pass using pandas groupby.
 """
+from typing import Any
 import numpy as np
 import pandas as pd
 try:
     from app.analytics.prr import compute_prr
     from app.analytics.ror import compute_ror
     from app.analytics.ic import compute_ic
-    from app.analytics.ebgm import compute_ebgm, fit_prior
+    from app.analytics.ebgm import compute_ebgm, compute_ebgm_batch, fit_prior
 except ImportError:
     from analytics_prr import compute_prr
     from analytics_ror import compute_ror
     from analytics_ic import compute_ic
-    from analytics_ebgm import compute_ebgm, fit_prior
+    from analytics_ebgm import compute_ebgm, compute_ebgm_batch, fit_prior
 
 
 def is_signal(row: dict) -> bool:
@@ -91,20 +92,31 @@ def compute_signals_for_age_group(
     ebgm_prior = fit_prior(pair_counts["n11"].to_numpy(), expected.to_numpy(), min_n=min_n)
     print(f"    [{age_group}] EBGM prior (a1, b1, a2, b2, w) = {tuple(round(v, 4) for v in ebgm_prior)}")
 
+    ebgm_arr, eb05_arr = compute_ebgm_batch(
+        pair_counts["n11"].to_numpy(),
+        pair_counts["n1x"].to_numpy(),
+        pair_counts["nx1"].to_numpy(),
+        nxx,
+        prior=ebgm_prior,
+    )
+
     # Compute all 4 metrics for each row
     results = []
-    for _, row in pair_counts.iterrows():
+    for pos, (_, row) in enumerate(pair_counts.iterrows()):
         ct = {
             "n11": int(row["n11"]), "n1x": int(row["n1x"]),
             "nx1": int(row["nx1"]), "nxx": int(row["nxx"]),
             "n10": int(row["n10"]), "n01": int(row["n01"]),
             "n00": int(row["n00"]),
         }
-        result = {**ct}
+        result: dict[str, Any] = {**ct}
         result.update(compute_prr(ct))
         result.update(compute_ror(ct))
         result.update(compute_ic(ct))
-        result.update(compute_ebgm(ct, prior=ebgm_prior))
+        eb_v = ebgm_arr[pos]
+        e05_v = eb05_arr[pos]
+        result["ebgm"] = None if np.isnan(eb_v) else float(eb_v)
+        result["eb05"] = None if np.isnan(e05_v) else float(e05_v)
         result["is_signal"] = is_signal(result)
         result["drugname_normalized"] = row["drugname_normalized"]
         result["pt_term"] = row["pt_term"]

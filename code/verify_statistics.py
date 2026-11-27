@@ -2,11 +2,12 @@
 Recompute every statistic in S8 Table from its margins with the deposited
 analytics modules.
 
-S8 Table stores, for each of the 6,259 drug-ADR pairs, the counts n11, n1x,
-nx1 and nxx. From these the 2x2 table follows, and this script recomputes
-PRR, PRR chi-square, ROR and its CI, IC and IC025 (analytics_prr / _ror / _ic)
-and EBGM and EB05 (analytics_ebgm, with the prior fitted per age band as
-signal_engine.py does), then compares each value with the stored one.
+S8 Table stores, for each of the 92,546 drug-ADR pairs in the 5-year pooled
+signal cache (5YR_POOLED), the counts n11, n1x, nx1 and nxx. From these the 2x2
+table follows, and this script recomputes PRR, PRR chi-square, ROR and its CI,
+IC and IC025 (analytics_prr / _ror / _ic) and EBGM and EB05 (analytics_ebgm,
+with the prior fitted per age band as signal_engine.py does), then compares each
+value with the stored one.
 
 Usage (from the repository root or from code/):
     python code/verify_statistics.py
@@ -20,13 +21,13 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from analytics_ebgm import compute_ebgm, fit_prior  # noqa: E402
-from analytics_ic import compute_ic  # noqa: E402
+from analytics_ebgm import compute_ebgm_batch, fit_prior  # noqa: E402
 from analytics_prr import compute_prr  # noqa: E402
 from analytics_ror import compute_ror  # noqa: E402
+from analytics_ic import compute_ic  # noqa: E402
 
 S8 = HERE.parent / "Supplementary_Information" / "S8_Table_Complete_Signal_Detection.xlsx"
-GRAPH = HERE.parent / "dataset" / "CHILD_Band_79Drugs_259ADRs_Graph.xlsx"
+GRAPH = HERE.parent / "dataset" / "CHILD_Band_104Drugs_265ADRs_Graph.xlsx"
 
 failures = 0
 
@@ -71,9 +72,11 @@ for band, g in d.groupby("age_group"):
     E = (g.n1x * g.nx1 / g.nxx).to_numpy()
     prior = fit_prior(g.n11.to_numpy(), E, min_n=3)
     print(f"     {band:<11} prior (a1, b1, a2, b2, w) = {tuple(round(v, 4) for v in prior)}")
-    for idx, r in zip(g.index, g.itertuples()):
-        x = compute_ebgm(dict(n11=r.n11, n1x=r.n1x, nx1=r.nx1, nxx=r.nxx), prior=prior)
-        eb[idx], e05[idx] = x["ebgm"], x["eb05"]
+    eb_arr, e05_arr = compute_ebgm_batch(
+        g.n11.to_numpy(), g.n1x.to_numpy(), g.nx1.to_numpy(), int(g.nxx.iloc[0]), prior=prior
+    )
+    eb.loc[g.index] = eb_arr
+    e05.loc[g.index] = e05_arr
 # The optimiser can stop at slightly different points on different machines, so
 # agreement is checked to 1% (stored values are rounded to 4 decimals).
 for name, got in [("ebgm", eb), ("eb05", e05)]:
@@ -81,12 +84,12 @@ for name, got in [("ebgm", eb), ("eb05", e05)]:
     check(f"{name}: {frac:.2%} within 1% of the stored value", frac >= 0.99, f"{bad} differ")
 
 print("\nSignal flag")
-P, R, RL, I = d.prr.fillna(0), d.ror.fillna(0), d.ror_ci_lower.fillna(0), d.ic025
-other = (P >= 2) | ((R >= 2) & (RL > 1)) | (I > 0)
+P, C, R, RL, I = d.prr.fillna(0), d.prr_chi2.fillna(0), d.ror.fillna(0), d.ror_ci_lower.fillna(0), d.ic025
+other = ((P >= 2) & (C >= 4)) | ((R >= 2) & (RL > 1)) | (I > 0)
 rule = (d.n11 >= 3) & (other | (d.eb05 > 2))
-check(f"stored is_signal = any-method rule for all {len(d):,} pairs", bool((rule == d.is_signal).all()))
-check(f"pairs flagged only by EB05 > 2: {int(((d.eb05 > 2) & ~other).sum())} (signal counts unchanged by EBGM)",
-      int(((d.eb05 > 2) & ~other).sum()) == 0)
+check(f"stored is_signal = unified strict rule for all {len(d):,} pairs", bool((rule == d.is_signal).all()))
+check(f"pairs flagged only by EB05 > 2: {int(((d.eb05 > 2) & ~other).sum())} (2 NEONATE, 1 INFANT, 4 CHILD)",
+      int(((d.eb05 > 2) & ~other).sum()) == 7)
 
 print("\nCHILD-band graph workbook")
 g = pd.read_excel(GRAPH, sheet_name="All_500_Edges", header=1)

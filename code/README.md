@@ -21,8 +21,8 @@ Backend source of the PulseTech dashboard (MIT License, see `../LICENSE`): the 1
 | `graph_builder.py` | Heterogeneous drug–ADR–cohort graph | Needs torch_geometric and the pipeline output |
 | `model.py` | PediatricADRHAN: two HANConv layers and a dot-product decoder | Defines the model |
 | `gnn_trainer.py` | Training: 100 epochs, Adam, learning rate 0.01, weight decay 1e-4, 80/10/10 edge split, validation ROC-AUC every 5 epochs | Needs the pipeline output |
-| `evaluate_link_prediction.py` | Held-out link-prediction evaluation (manuscript Table 12): trains PediatricADRHAN with the Table 5 settings on the CHILD band of Q1 2025 for seeds 0–4 and scores the same test pairs with common neighbours, Adamic–Adar and preferential attachment | Needs the loaded PostgreSQL database, torch_geometric and scikit-learn |
-| `gnn_link_prediction_results.csv` | Output of the evaluation: test ROC-AUC and AUPR for every seed and method, with the graph size (803 drugs, 2,537 ADRs, 11,274 edges) and test-set size (1,127 + 1,127) | Data |
+| `evaluate_link_prediction.py` | Held-out link-prediction evaluation (manuscript Table 12): trains PediatricADRHAN with the Table 5 settings on the 5-year pooled CHILD band (`quarter='ALL'`, `5YR_POOLED`) for seeds 0–4 and scores the same test pairs with common neighbours, Adamic–Adar and preferential attachment | Needs the loaded PostgreSQL database, torch_geometric and scikit-learn |
+| `gnn_link_prediction_results.csv` | Output of the evaluation: test ROC-AUC and AUPR for every seed and method, with the graph size (3,337 drugs, 8,172 ADRs, 118,997 edges) and test-set size (11,899 + 11,899) | Data |
 | `gnn_link_prediction_summary.csv` | Mean and SD over the five seeds; these are the values in Table 12 | Data |
 | `validate_against_labels.py` | Comparison of the S8 Table signals with drug labels (manuscript: Comparison with drug labels; S9 Table): coverage by SIDER 4.1, term categories of the flagged pairs, AUC of each statistic for label-listed events | Needs your own copies of SIDER 4.1 (github.com/dhimmel/SIDER4) and MedDRA 28.1; neither is redistributed |
 | `drug_name_to_sider.csv` | The 73 brand names and spelling variants matched to SIDER drug names | Data |
@@ -30,8 +30,8 @@ Backend source of the PulseTech dashboard (MIT License, see `../LICENSE`): the 1
 | `gnn_ablation.py` | Ablation of graph components (not used for any reported result) | Needs `gnn_trainer.py` |
 | `predictor.py` | Ranks candidate drug–ADR links with a trained model | Needs a trained model |
 | `config.py`, `database.py` | Settings and database sessions; every secret is read from a local `.env` (template: `.env.example`) | — |
-| `verify_statistics.py` | Recomputes every PRR, χ², ROR, IC, IC025, EBGM and EB05 in S8 Table from its counts and checks the Signal flag | **Yes** — pandas, openpyxl, numpy, scipy |
-| `verify_signal_flags.py` | Reproduces the S8 Table Signal flags (6,259/6,259), the counts 5,266 / 4,689 / 269, and the 419 CHILD-band signal edges | **Yes** — pandas, openpyxl |
+| `verify_statistics.py` | Recomputes every PRR, χ², ROR, IC, IC025, EBGM and EB05 in S8 Table (`92,546` pairs) using `compute_ebgm_batch` and checks the strict Signal flag | **Yes** — pandas, openpyxl, numpy, scipy |
+| `verify_signal_flags.py` | Reproduces the S8 Table strict Signal flags (92,546/92,546 pairs, 66,400 flagged), Evans overlap (62,981), and the 423 CHILD-band signal edges | **Yes** — pandas, openpyxl |
 | `verify_reported_counts.py` | Checks the counts reported in the manuscript against `../dataset/` and S8 Table | **Yes** — pandas, openpyxl |
 | `figure_sources/` | LaTeX/TikZ sources of Fig 3 (model) and S1 Fig (system) | **Yes** — Fig 3: `xelatex` (Liberation Sans, an Arial-metric font), then converted to TIFF as the file header describes; S1 Fig: `pdflatex` |
 | `requirements.txt` | Python dependencies, pinned to the versions of the development environment (Python 3.11) | — |
@@ -46,7 +46,7 @@ python -m venv .venv
 cp .env.example .env                            # then fill in the database URL and secrets
 ```
 
-Python 3.11 and PostgreSQL 15+ are needed for the backend (`requirements.txt` pins torch 2.3.0, which needs NumPy below 2.0). The four check scripts need only pandas, openpyxl, numpy and scipy and run from this archive alone:
+Python 3.11 and PostgreSQL 18.3 are used in the live environment (`requirements.txt` pins `torch==2.15.0`, `numpy==1.26.4`, `scikit-learn==1.9.0`). The four check scripts need only pandas, openpyxl, numpy and scipy and run from this archive alone:
 
 ```
 python code/verify_statistics.py
@@ -60,17 +60,17 @@ python code/test_ebgm.py
 With the database loaded and `DATABASE_URL_SYNC` set in the environment (see `.env.example`):
 
 ```
-python code/evaluate_link_prediction.py --quarter 2025Q1 --age-group CHILD --seeds 0 1 2 3 4
+python code/evaluate_link_prediction.py --quarter ALL --age-group CHILD --seeds 0 1 2 3 4
 ```
 
-It writes `gnn_link_prediction_results.csv` and `gnn_link_prediction_summary.csv`. The test pairs are the 10% of drug–ADR edges held out by `RandomLinkSplit` plus an equal number of randomly sampled unreported pairs; the heuristics use only the training and validation edges.
+It writes `gnn_link_prediction_results.csv` and `gnn_link_prediction_summary.csv` (3,337 drugs, 8,172 ADRs, 118,997 edges; 11,899 held-out positives and 11,899 negatives per seed). The heuristics use only the training and validation edges.
 
 | Method | Test ROC-AUC | Test AUPR |
 |---|---|---|
-| PediatricADRHAN (HANConv) | 0.795 ± 0.011 | 0.820 ± 0.013 |
-| Common neighbours | 0.796 ± 0.012 | 0.816 ± 0.011 |
-| Adamic–Adar | 0.803 ± 0.012 | 0.834 ± 0.011 |
-| Preferential attachment | 0.810 ± 0.014 | 0.861 ± 0.011 |
+| PediatricADRHAN (HANConv) | 0.9056 ± 0.0382 | 0.9089 ± 0.0416 |
+| Common neighbours | 0.8904 ± 0.0012 | 0.8963 ± 0.0010 |
+| Adamic–Adar | 0.8942 ± 0.0014 | 0.9035 ± 0.0010 |
+| Preferential attachment | 0.9396 ± 0.0014 | 0.9511 ± 0.0009 |
 
 ## Comparison with drug labels
 
@@ -81,7 +81,7 @@ python code/validate_against_labels.py --sider ../SIDER4/data --meddra /path/to/
 
 SIDER 4.1 is licensed CC BY-NC-SA 4.0 and MedDRA by the MSSO, so neither is included here. The script writes only aggregate counts (`label_validation_summary.csv`); `--pairs-out` writes per-pair flags for local use, which must not be published. Without `--meddra` it matches terms by name and skips the term categories.
 
-Result (S9 Table): SIDER 4.1 covers 238 of 532 drugs and 2,074 of 6,259 pairs. Of the 5,266 flagged pairs, 27.7% are product-use, exposure, lack-of-effect, device or indication terms. Among clinical-event pairs of covered drugs, larger PRR, ROR, IC025 and EB05 values do not go with label-listed events (AUC 0.31–0.38; 0.40–0.45 counting related terms).
+Result (S9 Table): SIDER 4.1 covers 534 of 2,286 drugs and 39,607 (42.8%) of 92,546 pairs. Of the 66,400 flagged pairs, 13,502 (20.3%) are product-use, exposure, lack-of-effect, device or indication terms. Among 30,628 clinical-event pairs of covered drugs, larger PRR, ROR, IC025 and EB05 values do not go with label-listed events (AUC 0.325–0.403; 0.414–0.462 counting HLT-related terms).
 
 ## Model
 
@@ -95,16 +95,16 @@ Result (S9 Table): SIDER 4.1 covers 238 of 532 drugs and 2,074 of 6,259 pairs. O
 
 ## Signal rule
 
-A drug–ADR pair (n11 ≥ 3) is flagged if any criterion is met. This rule reproduces the stored Signal flag for all 6,259 pairs in S8 Table:
+A drug–ADR pair (`n11 ≥ 3`) is flagged if any unified strict criterion is met. This single rule reproduces the stored Signal flag for all 92,546 pairs in S8 Table (`66,400` flagged) and in `signal_engine.py`:
 
-- PRR ≥ 2 (χ² is computed and reported but not required)
+- PRR ≥ 2 and Yates-corrected χ² ≥ 4
 - ROR ≥ 2 and 95% CI lower bound > 1
 - IC025 > 0
 - EB05 > 2
 
-`is_signal()` in `signal_engine.py` is a stricter form: it also requires χ² ≥ 4 for the PRR criterion. It flags the same pairs except the 269 that the stored results flag on the PRR point estimate alone (4,997 instead of 5,266). Applied to the 500 CHILD-band edges it gives the 419 signal edges shown by the dashboard's GNN Network View (Fig 6), against 420 under the stored rule; the extra edge is Eligard – Weight increased (n11 = 8, PRR 2.01, χ² 3.05). `verify_signal_flags.py` reads `is_signal()` from `signal_engine.py` unchanged and shows both results.
+Applied to S8 Table (`5YR_POOLED`), 62,981 of 66,400 flagged pairs (94.9%) meet the Evans criteria, 0 pairs are flagged on the PRR point estimate alone when χ² < 4 (`3,844` low-count leads with `PRR ≥ 2` and `χ² < 4` remain unflagged), and applied to the 500 CHILD-band display edges it gives all 423 signal edges shown by the dashboard's GNN Network View (Fig 6). `verify_signal_flags.py` reads `is_signal()` from `signal_engine.py` unchanged and verifies exact agreement.
 
 ## Known issues
 
-1. **EBGM prior** — only pairs with n11 ≥ 3 are stored, so `fit_prior()` works on a truncated sample and, for all four bands of the Q1 2025 cache, converges to an almost single-component prior. The EBGM values in S8 Table were regenerated with this module and are reproduced by `verify_statistics.py`. EBGM is not a model input.
-2. **Link prediction** — on held-out CHILD-band edges the model is comparable to common neighbours and below Adamic–Adar and preferential attachment (table above). With one-hot identity features it has no information beyond graph structure, so its rankings of unreported pairs are exploratory.
+1. **EBGM prior** — only pairs with `n11 ≥ 3` are stored, so `fit_prior()` works on a truncated sample and across the 5-year pooled bands converges towards boundary mixture weights; `verify_statistics.py` reproduces all 92,546 pairs to < 1%. EBGM is not a model input.
+2. **Link prediction** — on held-out 5-year pooled CHILD-band edges, the model beats common neighbours and Adamic–Adar on average across 5 seeds but trails preferential attachment (table above). With one-hot identity features it remains sensitive to reporting volume and degree bias, so its rankings of unreported pairs are exploratory.

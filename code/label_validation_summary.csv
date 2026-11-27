@@ -1,35 +1,35 @@
 measure,value,rule,subset,flagged_n,flagged_listed,flagged_pct,unflagged_n,unflagged_listed,unflagged_pct,odds_ratio,or_ci_low,or_ci_high,fisher_p,auc
 term mapping,MedDRA 28.1 PT codes,,,,,,,,,,,,,
-pairs in S8 Table,6259,,,,,,,,,,,,,
-pairs whose drug has label side effects in SIDER 4.1,2074,,,,,,,,,,,,,
-distinct drugs covered,238,,,,,,,,,,,,,
-distinct drugs in S8 Table,532,,,,,,,,,,,,,
-label-listed,,Any-method rule (stored Signal flag),all covered pairs,1952.0,572.0,29.3,122.0,39.0,32.0,0.88,0.6,1.31,0.54,
-label-listed,,Any-method rule (stored Signal flag),clinical-event pairs only (term categories and indications excluded),1306.0,498.0,38.1,44.0,34.0,77.3,0.18,0.09,0.37,3.12e-07,
-label-listed,,"Evans (PRR>=2, chi2>=4, n>=3)",all covered pairs,1787.0,534.0,29.9,287.0,77.0,26.8,1.16,0.88,1.54,0.329,
-label-listed,,"Evans (PRR>=2, chi2>=4, n>=3)",clinical-event pairs only (term categories and indications excluded),1199.0,464.0,38.7,151.0,68.0,45.0,0.77,0.55,1.08,0.134,
-label-listed,,ROR>=2 and ROR CI lower bound >1,all covered pairs,1783.0,542.0,30.4,291.0,69.0,23.7,1.41,1.05,1.87,0.022,
-label-listed,,ROR>=2 and ROR CI lower bound >1,clinical-event pairs only (term categories and indications excluded),1199.0,470.0,39.2,151.0,62.0,41.1,0.93,0.66,1.31,0.66,
-label-listed,,IC025>0,all covered pairs,1404.0,377.0,26.9,670.0,234.0,34.9,0.68,0.56,0.83,0.000205,
-label-listed,,IC025>0,clinical-event pairs only (term categories and indications excluded),997.0,322.0,32.3,353.0,210.0,59.5,0.32,0.25,0.42,5.55e-19,
-label-listed,,EB05>2,all covered pairs,1500.0,422.0,28.1,574.0,189.0,32.9,0.8,0.65,0.98,0.0357,
-label-listed,,EB05>2,clinical-event pairs only (term categories and indications excluded),1073.0,364.0,33.9,277.0,168.0,60.6,0.33,0.25,0.44,1.04e-15,
-composition of flagged pairs,,Any-method rule (stored Signal flag),Indication of the drug (SIDER),5266.0,86.0,1.6,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),Product use or medication error,5266.0,538.0,10.2,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),"Exposure, overdose or poisoning",5266.0,179.0,3.4,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),"Lack of effect, interaction, disease course or death",5266.0,390.0,7.4,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),"Device, social or procedural term",5266.0,268.0,5.1,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, same Preferred Term on the label",5266.0,498.0,9.5,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, related term (same HLT) on the label",5266.0,391.0,7.4,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, not on the label",5266.0,417.0,7.9,,,,,,,,
-composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, drug not in SIDER 4.1",5266.0,2499.0,47.5,,,,,,,,
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,PRR,same Preferred Term,1350.0,532.0,,,,,,,,,0.321
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,PRR,same or related term (HLT),1350.0,927.0,,,,,,,,,0.419
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,ROR 95% CI lower bound,same Preferred Term,1350.0,532.0,,,,,,,,,0.346
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,ROR 95% CI lower bound,same or related term (HLT),1350.0,927.0,,,,,,,,,0.424
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,IC025,same Preferred Term,1350.0,532.0,,,,,,,,,0.381
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,IC025,same or related term (HLT),1350.0,927.0,,,,,,,,,0.446
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,EB05,same Preferred Term,1350.0,532.0,,,,,,,,,0.311
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,EB05,same or related term (HLT),1350.0,927.0,,,,,,,,,0.399
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,Number of cases (n11),same Preferred Term,1350.0,532.0,,,,,,,,,0.507
-"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,Number of cases (n11),same or related term (HLT),1350.0,927.0,,,,,,,,,0.515
+pairs in S8 Table,92546,,,,,,,,,,,,,
+pairs whose drug has label side effects in SIDER 4.1,39607,,,,,,,,,,,,,
+distinct drugs covered,534,,,,,,,,,,,,,
+distinct drugs in S8 Table,2286,,,,,,,,,,,,,
+label-listed,,Any-method rule (stored Signal flag),all covered pairs,30702.0,8071.0,26.3,8905.0,3486.0,39.1,0.55,0.53,0.58,1.34e-117,
+label-listed,,Any-method rule (stored Signal flag),clinical-event pairs only (term categories and indications excluded),24580.0,7185.0,29.2,6048.0,3210.0,53.1,0.37,0.34,0.39,3.56e-258,
+label-listed,,"Evans (PRR>=2, chi2>=4, n>=3)",all covered pairs,29309.0,7678.0,26.2,10298.0,3879.0,37.7,0.59,0.56,0.62,2.53e-104,
+label-listed,,"Evans (PRR>=2, chi2>=4, n>=3)",clinical-event pairs only (term categories and indications excluded),23592.0,6830.0,29.0,7036.0,3565.0,50.7,0.4,0.38,0.42,6.42e-241,
+label-listed,,ROR>=2 and ROR CI lower bound >1,all covered pairs,30383.0,8033.0,26.4,9224.0,3524.0,38.2,0.58,0.55,0.61,1.68e-101,
+label-listed,,ROR>=2 and ROR CI lower bound >1,clinical-event pairs only (term categories and indications excluded),24344.0,7152.0,29.4,6284.0,3243.0,51.6,0.39,0.37,0.41,1.1e-231,
+label-listed,,IC025>0,all covered pairs,21209.0,5253.0,24.8,18398.0,6304.0,34.3,0.63,0.6,0.66,2.66e-95,
+label-listed,,IC025>0,clinical-event pairs only (term categories and indications excluded),17053.0,4620.0,27.1,13575.0,5775.0,42.5,0.5,0.48,0.53,1.34e-176,
+label-listed,,EB05>2,all covered pairs,22063.0,5247.0,23.8,17544.0,6310.0,36.0,0.56,0.53,0.58,4.44e-154,
+label-listed,,EB05>2,clinical-event pairs only (term categories and indications excluded),18016.0,4650.0,25.8,12612.0,5745.0,45.6,0.42,0.4,0.44,9.97e-281,
+composition of flagged pairs,,Any-method rule (stored Signal flag),Indication of the drug (SIDER),66400.0,1300.0,2.0,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),Product use or medication error,66400.0,4086.0,6.2,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),"Exposure, overdose or poisoning",66400.0,1625.0,2.4,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),"Lack of effect, interaction, disease course or death",66400.0,4015.0,6.0,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),"Device, social or procedural term",66400.0,2476.0,3.7,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, same Preferred Term on the label",66400.0,7185.0,10.8,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, related term (same HLT) on the label",66400.0,8144.0,12.3,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, not on the label",66400.0,9251.0,13.9,,,,,,,,
+composition of flagged pairs,,Any-method rule (stored Signal flag),"Clinical event, drug not in SIDER 4.1",66400.0,28318.0,42.6,,,,,,,,
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,PRR,same Preferred Term,30628.0,10395.0,,,,,,,,,0.325
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,PRR,same or related term (HLT),30628.0,19788.0,,,,,,,,,0.414
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,ROR 95% CI lower bound,same Preferred Term,30628.0,10395.0,,,,,,,,,0.341
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,ROR 95% CI lower bound,same or related term (HLT),30628.0,19788.0,,,,,,,,,0.423
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,IC025,same Preferred Term,30628.0,10395.0,,,,,,,,,0.403
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,IC025,same or related term (HLT),30628.0,19788.0,,,,,,,,,0.462
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,EB05,same Preferred Term,30628.0,10395.0,,,,,,,,,0.353
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,EB05,same or related term (HLT),30628.0,19788.0,,,,,,,,,0.429
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,Number of cases (n11),same Preferred Term,30628.0,10395.0,,,,,,,,,0.578
+"AUC, label-listed vs not (clinical-event pairs, covered drugs)",,Number of cases (n11),same or related term (HLT),30628.0,19788.0,,,,,,,,,0.55

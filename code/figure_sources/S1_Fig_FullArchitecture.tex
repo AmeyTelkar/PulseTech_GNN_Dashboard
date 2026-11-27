@@ -46,15 +46,14 @@
   \textbf{ROR} $=\dfrac{ad}{bc}$ \quad
   \textbf{IC} $=\log_2\dfrac{a+0.5}{E+0.5}$\\[2pt]with $E=(a{+}b)(a{+}c)/(a{+}b{+}c{+}d)$.\\[3pt]
   \textbf{EBGM / EB$_{05}$:} MGPS geometric mean, prior fitted per band.\\[2pt]
-  Signal flag ($N_{11}\geq3$): PRR $\geq2$, or ROR $\geq2$ with CI$_{\mathrm{low}}>1$,\\
-  or IC$_{025}>0$, or EB$_{05}>2$. Dashboard total: 82{,}650 (all bands);\\
-  Q1 2025 cache: 5{,}266 of 6{,}259 pairs in the resolved bands.};
+  Signal flag ($N_{11}\geq3$): PRR $\geq2$ with $\chi^2\geq4$, or ROR $\geq2$ with CI$_{\mathrm{low}}>1$,\\
+  or IC$_{025}>0$, or EB$_{05}>2$. 5-year pooled cache (\texttt{5YR\_POOLED}): 66{,}400 of 92{,}546 pairs.};
 \node[engine,text width=8.1cm,right=0.45cm of SIG] (GNN) {%
   {\color{jbrand}\textbf{\ding{173} GNN Network Engine}}\\[3pt]
   Heterogeneous drug--ADR co-occurrence graph, per ICH~E11 age band:\\[2pt]
   \textbf{HANConv} (PyTorch Geometric); node-level $+$ semantic-level attention.\\[2pt]
-  Illustrated CHILD graph: 79 drug nodes, 259 ADR nodes,\\
-  500 edges, 419 signal edges (83.8\%).};
+  Illustrated CHILD graph: 104 drug nodes, 265 ADR nodes,\\
+  500 edges, 423 signal edges (84.6\%).};
 \draw[arr](DB.south)--++(0,-0.45)-|(SIG.north);
 \draw[arr](SIG.east)--(GNN.west);
 \end{tikzpicture}
