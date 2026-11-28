@@ -141,7 +141,7 @@ check("distinct MedDRA PTs evaluated / flagged", (s8["pt_term"].nunique(), s8[s8
 nxx = {"NEONATE": 23704, "INFANT": 29963, "CHILD": 149389, "ADOLESCENT": 403278}
 for band, n in nxx.items():
     check(f"{band}: patients in band, 5YR_POOLED (manuscript Methods)", int(s8_band(band)["nxx"].iloc[0]), n)
-check("pairs meeting EB05 > 2 (manuscript Limitations)", int((s8["eb05"] > 2).sum()), 45818)
+check("pairs meeting EB05 > 2 (manuscript Limitations)", int((s8["eb05"] > 2).sum()), 45828)
 for _, row in summary.iterrows():
     band = row["age_group"]
     if band in BANDS:
@@ -152,16 +152,16 @@ for _, row in summary.iterrows():
 # Table 9 - ten highest-PRR flagged signals
 print("\nTable 9 - ten highest-PRR flagged signals (5YR_POOLED)")
 table9 = [  # drug, ADR, band, n11, PRR, ROR (None = undefined), IC025, EBGM
-    ("paragard t 380a", "Foreign body in reproductive tract", "ADOLESCENT", 358, 251603, 670549, 8.22, 688.83),
-    ("penicillin G procaine", "Hoigne's syndrome", "ADOLESCENT", 3, 241964, 604908, 0.26, 278.83),
-    ("Elmiron", "Retinal pigmentation", "ADOLESCENT", 222, 162260, 271748, 7.79, 706.33),
-    ("heparin sodium injection, usp (preservative free)", "Embolism venous", "CHILD", 3, 149386, None, 0.26, 255.05),
-    ("gelatin", "Post embolisation syndrome", "ADOLESCENT", 20, 134419, None, 4.30, 1940.28),
-    ("photrexa viscous", "Corneal infiltrates", "ADOLESCENT", 3, 120982, 302453, 0.26, 278.44),
-    ("Cetrotide", "Premature ovulation", "ADOLESCENT", 6, 100817, 201632, 1.83, 602.16),
-    ("Kisunla", "Amyloid related imaging abnormality-oedema/effusion", "ADOLESCENT", 22, 96414, 126715, 4.47, 1518.79),
-    ("Unituxin", "Neuroblastoma", "ADOLESCENT", 3, 86414, 109981, 0.26, 276.02),
-    ("hydrochlorothiazide / valsartan", "Coronary vein stenosis", "ADOLESCENT", 3, 86414, 109981, 0.26, 276.02),
+    ("paragard t 380a", "Foreign body in reproductive tract", "ADOLESCENT", 358, 251603, 670549, 8.22, 689.30),
+    ("penicillin G procaine", "Hoigne's syndrome", "ADOLESCENT", 3, 241964, 604908, 0.26, 289.68),
+    ("Elmiron", "Retinal pigmentation", "ADOLESCENT", 222, 162260, 271748, 7.79, 707.13),
+    ("heparin sodium injection, usp (preservative free)", "Embolism venous", "CHILD", 3, 149386, None, 0.26, 254.16),
+    ("gelatin", "Post embolisation syndrome", "ADOLESCENT", 20, 134419, None, 4.30, 2011.84),
+    ("photrexa viscous", "Corneal infiltrates", "ADOLESCENT", 3, 120982, 302453, 0.26, 289.25),
+    ("Cetrotide", "Premature ovulation", "ADOLESCENT", 6, 100817, 201632, 1.83, 626.57),
+    ("Kisunla", "Amyloid related imaging abnormality-oedema/effusion", "ADOLESCENT", 22, 96414, 126715, 4.47, 1558.12),
+    ("Unituxin", "Neuroblastoma", "ADOLESCENT", 3, 86414, 109981, 0.26, 286.63),
+    ("hydrochlorothiazide / valsartan", "Coronary vein stenosis", "ADOLESCENT", 3, 86414, 109981, 0.26, 286.63),
 ]
 ranked = s8[s8["is_signal"]].sort_values("prr", ascending=False)
 cutoff = round(ranked["prr"].iloc[9], 4)

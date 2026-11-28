@@ -24,6 +24,8 @@ Backend source of the PulseTech dashboard (MIT License, see `../LICENSE`): the 1
 | `evaluate_link_prediction.py` | Held-out link-prediction evaluation (manuscript Table 12): trains PediatricADRHAN with the Table 5 settings on the 5-year pooled CHILD band (`quarter='ALL'`, `5YR_POOLED`) for seeds 0–4 and scores the same test pairs with common neighbours, Adamic–Adar and preferential attachment | Needs the loaded PostgreSQL database, torch_geometric and scikit-learn |
 | `gnn_link_prediction_results.csv` | Output of the evaluation: test ROC-AUC and AUPR for every seed and method, with the graph size (3,337 drugs, 8,172 ADRs, 118,997 edges) and test-set size (11,899 + 11,899) | Data |
 | `gnn_link_prediction_summary.csv` | Mean and SD over the five seeds; these are the values in Table 12 | Data |
+| `score_table13_candidates.py` | Trains `PediatricADRHAN` (seed 4, Table 5 settings) on `CHILD` `5YR_POOLED` and scores Dupixent and idursulfase across all 8,172 ADRs | Needs the loaded PostgreSQL database |
+| `table13_candidate_scores.csv` | Output of `score_table13_candidates.py` (`16,344` rows: `drug`, `adr`, `score`, `is_existing_edge`, `n11`, `best_val_auc`) | Data |
 | `validate_against_labels.py` | Comparison of the S8 Table signals with drug labels (manuscript: Comparison with drug labels; S9 Table): coverage by SIDER 4.1, term categories of the flagged pairs, AUC of each statistic for label-listed events | Needs your own copies of SIDER 4.1 (github.com/dhimmel/SIDER4) and MedDRA 28.1; neither is redistributed |
 | `drug_name_to_sider.csv` | The 73 brand names and spelling variants matched to SIDER drug names | Data |
 | `label_validation_summary.csv` | Aggregate output of `validate_against_labels.py` (no SIDER content); these are the numbers in S9 Table and the manuscript | Data |
@@ -106,5 +108,5 @@ Applied to S8 Table (`5YR_POOLED`), 62,981 of 66,400 flagged pairs (94.9%) meet 
 
 ## Known issues
 
-1. **EBGM prior** — only pairs with `n11 ≥ 3` are stored, so `fit_prior()` works on a truncated sample and across the 5-year pooled bands converges towards boundary mixture weights; `verify_statistics.py` reproduces all 92,546 pairs to < 1%. EBGM is not a model input.
+1. **EBGM prior** — only pairs with `n11 ≥ 3` are stored, so `fit_prior()` works on a truncated sample. Because the unconstrained fit tends towards a zero shape parameter, both Gamma shape parameters are bounded below at `1e-3` (the bound is reached in four of the four bands); with this bound and fixed multi-start L-BFGS-B optimisation, the fit is deterministic and `verify_statistics.py` reproduces every stored EBGM and EB05 to within 1% in all four bands. EBGM is not a model input.
 2. **Link prediction** — on held-out 5-year pooled CHILD-band edges, the model beats common neighbours and Adamic–Adar on average across 5 seeds but trails preferential attachment (table above). With one-hot identity features it remains sensitive to reporting volume and degree bias, so its rankings of unreported pairs are exploratory.

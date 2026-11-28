@@ -12,7 +12,7 @@ Copyright (c) 2026 Atherv Telkar, Amey Telkar, Akshay Javalgikar, Darshan Ruikar
 
 - **Work Title:** PulseTech FAERS Pediatric ADR Dashboard (Computer Software / Literary Work, created 3 June 2026)
 - **Registration Number:** `SW-2026024546`
-- **Diary / Application Number:** `SW-26162/2026-CO` (Filed: 4 June 2026; Registered / Issued: 27 November 2026)
+- **Application Number:** `SW-26162/2026-CO` (Filed: 4 June 2026; Registered / Issued: 27 November 2026)
 - **Registering Authority:** Copyright Office, Government of India (under the Copyright Act, 1957 and Rule 70 of the Copyright Rules)
 - **Registered Authors and Owners:** Atherv Deepak Telkar and Amey Deepak Telkar
 - **Official Registry Verification:** [Search Register of Copyrights (`copyright.gov.in/SearchRoc.aspx`)](https://copyright.gov.in/SearchRoc.aspx) · [Application Status (`copyright.gov.in/frmStatusGenUser.aspx`)](https://copyright.gov.in/frmStatusGenUser.aspx) · [Copyright Office, Government of India (`ipindia.gov.in`)](https://ipindia.gov.in/)

@@ -32,6 +32,13 @@ from scipy.special import digamma, gammainc, gammaincinv, gammaln
 
 # Starting values for the optimiser (alpha1, beta1, alpha2, beta2, w)
 DEFAULT_PRIOR = (0.2, 0.1, 2.0, 4.0, 1.0 / 3.0)
+ALPHA_MIN = 1e-3
+_MULTI_STARTS = (
+    DEFAULT_PRIOR,
+    (0.05, 0.2, 2.0, 4.0, 0.5),
+    (0.5, 0.5, 5.0, 2.0, 0.2),
+    (0.1, 0.05, 1.5, 1.5, 0.8),
+)
 
 
 def _log_nb(n, E, a, b):
@@ -58,6 +65,11 @@ def fit_prior(n, E, min_n=3, start=DEFAULT_PRIOR):
 
     n, E : arrays of observed and expected counts for every evaluated pair
     min_n: the minimum count used to select pairs (likelihood is truncated)
+
+    Both Gamma shape parameters are bounded below at ALPHA_MIN (1e-3) because an
+    unconstrained truncated-likelihood fit tends toward alpha -> 0, making the
+    endpoint numerically sensitive; fixed multi-start L-BFGS-B in log/logit
+    coordinates with analytic gradients keeps the fit finite and deterministic.
     """
     n = np.asarray(n, dtype=float)
     E = np.asarray(E, dtype=float)
@@ -67,35 +79,87 @@ def fit_prior(n, E, min_n=3, start=DEFAULT_PRIOR):
         return tuple(start)
 
     below = np.arange(min_n, dtype=float)
+    bounds = [
+        (np.log(ALPHA_MIN), np.log(50.0)),
+        (np.log(1e-4), np.log(50.0)),
+        (np.log(ALPHA_MIN), np.log(50.0)),
+        (np.log(1e-4), np.log(50.0)),
+        (-10.0, 10.0),
+    ]
 
     def unpack(t):
-        # Clamp log-parameters to prevent exp overflow/underflow during Nelder-Mead
-        tc = np.clip(t[:4], -18.0, 18.0)
-        tw = float(np.clip(t[4], -15.0, 15.0))
         return (
-            np.exp(tc[0]),
-            np.exp(tc[1]),
-            np.exp(tc[2]),
-            np.exp(tc[3]),
-            1.0 / (1.0 + np.exp(-tw)),
+            float(np.exp(np.clip(t[0], bounds[0][0], bounds[0][1]))),
+            float(np.exp(np.clip(t[1], bounds[1][0], bounds[1][1]))),
+            float(np.exp(np.clip(t[2], bounds[2][0], bounds[2][1]))),
+            float(np.exp(np.clip(t[3], bounds[3][0], bounds[3][1]))),
+            float(1.0 / (1.0 + np.exp(-np.clip(t[4], -10.0, 10.0)))),
         )
 
-    def nll(t):
-        prior = unpack(t)
-        ll = _log_mix(n, E, prior)
-        if min_n > 0:
-            p_below = np.exp(_log_mix(below[None, :], E[:, None], prior)).sum(axis=1)
-            ll = ll - np.log(np.clip(1.0 - p_below, 1e-300, None))
-        val = -np.sum(ll)
-        return val if np.isfinite(val) else 1e300
+    def nll_and_grad(t):
+        a1, b1, a2, b2, w = unpack(t)
+        log_w, log_1w = np.log(w), np.log1p(-w)
+        l1 = log_w + _log_nb(n, E, a1, b1)
+        l2 = log_1w + _log_nb(n, E, a2, b2)
+        lm = np.logaddexp(l1, l2)
+        q1 = np.exp(l1 - lm)
+        q2 = 1.0 - q1
 
-    a1, b1, a2, b2, w = start
-    t0 = np.array([np.log(a1), np.log(b1), np.log(a2), np.log(b2), np.log(w / (1 - w))])
-    res = optimize.minimize(
-        nll, t0, method="Nelder-Mead",
-        options={"maxiter": 4000, "xatol": 1e-6, "fatol": 1e-6},
-    )
-    a1, b1, a2, b2, w = unpack(res.x)
+        ll = lm.copy()
+        grad_a1 = np.sum(q1 * (digamma(a1 + n) - digamma(a1) + np.log(b1 / (b1 + E))))
+        grad_b1 = np.sum(q1 * (a1 / b1 - (a1 + n) / (b1 + E)))
+        grad_a2 = np.sum(q2 * (digamma(a2 + n) - digamma(a2) + np.log(b2 / (b2 + E))))
+        grad_b2 = np.sum(q2 * (a2 / b2 - (a2 + n) / (b2 + E)))
+        grad_tw = np.sum(q1 - w)
+
+        if min_n > 0:
+            lb1 = log_w + _log_nb(below[None, :], E[:, None], a1, b1)
+            lb2 = log_1w + _log_nb(below[None, :], E[:, None], a2, b2)
+            pb1, pb2 = np.exp(lb1), np.exp(lb2)
+            p_ge = np.clip(1.0 - np.sum(pb1 + pb2, axis=1), 1e-300, None)
+            ll = ll - np.log(p_ge)
+            inv_pge = 1.0 / p_ge
+
+            grad_a1 += np.sum(inv_pge * np.sum(
+                pb1 * (digamma(a1 + below[None, :]) - digamma(a1) + np.log(b1 / (b1 + E[:, None]))), axis=1
+            ))
+            grad_b1 += np.sum(inv_pge * np.sum(pb1 * (a1 / b1 - (a1 + below[None, :]) / (b1 + E[:, None])), axis=1))
+            grad_a2 += np.sum(inv_pge * np.sum(
+                pb2 * (digamma(a2 + below[None, :]) - digamma(a2) + np.log(b2 / (b2 + E[:, None]))), axis=1
+            ))
+            grad_b2 += np.sum(inv_pge * np.sum(pb2 * (a2 / b2 - (a2 + below[None, :]) / (b2 + E[:, None])), axis=1))
+            grad_tw += np.sum(inv_pge * np.sum(pb1 * (1.0 - w) - pb2 * w, axis=1))
+
+        val = -float(np.sum(ll))
+        if not np.isfinite(val):
+            return 1e300, np.zeros(5)
+        grad = -np.array([grad_a1 * a1, grad_b1 * b1, grad_a2 * a2, grad_b2 * b2, grad_tw], dtype=float)
+        if not np.all(np.isfinite(grad)):
+            grad = np.zeros(5)
+        return val, grad
+
+    starts = [tuple(start)] + [s for s in _MULTI_STARTS if s != tuple(start)]
+    best_res = None
+    for st in starts:
+        a1, b1, a2, b2, w = st
+        w_c = np.clip(w, 1e-4, 1.0 - 1e-4)
+        t0 = np.array([
+            np.log(max(a1, ALPHA_MIN)),
+            np.log(max(b1, 1e-4)),
+            np.log(max(a2, ALPHA_MIN)),
+            np.log(max(b2, 1e-4)),
+            np.log(w_c / (1.0 - w_c)),
+        ])
+        res = optimize.minimize(
+            nll_and_grad, t0, method="L-BFGS-B", jac=True, bounds=bounds,
+            options={"ftol": 1e-12, "gtol": 1e-7, "maxiter": 500},
+        )
+        if np.isfinite(res.fun) and (best_res is None or res.fun < best_res.fun):
+            best_res = res
+
+    if best_res is None:
+        return tuple(start)
+    a1, b1, a2, b2, w = unpack(best_res.x)
     # Convention: component 1 is the one with the smaller prior mean
     if a1 / b1 > a2 / b2:
         a1, b1, a2, b2, w = a2, b2, a1, b1, 1.0 - w

@@ -35,6 +35,8 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 │   ├── gnn_trainer.py, gnn_ablation.py  # Training and ablation
 │   ├── evaluate_link_prediction.py # Held-out link-prediction evaluation (Table 12)
 │   ├── gnn_link_prediction_*.csv  # Its per-seed results and summary
+│   ├── score_table13_candidates.py # Seed-4 scoring of Dupixent and idursulfase (Table 13 provenance)
+│   ├── table13_candidate_scores.csv # All 16,344 scored CHILD-band pairs for those two drugs
 │   ├── validate_against_labels.py # Comparison of the signals with drug labels (S9 Table)
 │   ├── drug_name_to_sider.csv, label_validation_summary.csv  # Its drug-name list and aggregate output
 │   ├── predictor.py               # Candidate drug–ADR link ranking
@@ -71,7 +73,7 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 | Drug–ADR pairs evaluated, four resolved bands (`5YR_POOLED` cache, `n11 ≥ 3`) | 92,546 (2,286 suspect drugs, 5,715 MedDRA terms) |
 | Flagged signals, four resolved bands (`5YR_POOLED`) | 66,400 (2,265 flagged suspect drugs, 5,613 flagged MedDRA terms) |
 | … of which also meet the Evans criteria (`PRR ≥ 2`, `χ² ≥ 4`) | 62,981 (94.9%) |
-| … pairs meeting `EB05 > 2` (of which 7 flagged by `EB05 > 2` alone) | 45,818 (7 unique to `EB05 > 2`) |
+| … pairs meeting `EB05 > 2` (of which 7 flagged by `EB05 > 2` alone) | 45,828 (7 unique to `EB05 > 2`) |
 | Per-quarter strict signals summed across 20 individual quarter caches | 74,015 |
 | CHILD-band display graph (`5YR_POOLED`, top 500 edges) | 104 drug nodes, 265 ADR nodes, 500 edges |
 | … signal edges shown in the dashboard (Fig 6) | 423 (84.6%) |
@@ -105,7 +107,7 @@ Under this strict rule, `62,981` of the `66,400` flagged pairs (`94.9%`) satisfy
 
 | Component | Status |
 |---|---|
-| Signal-detection results (S8 Table) | Complete output with the counts n11, n1x, nx1, nxx; every PRR, ROR, IC and EBGM is recomputed from them by `code/verify_statistics.py` |
+| Signal-detection results (S8 Table) | Complete output with the counts n11, n1x, nx1, nxx; every PRR, ROR and IC is recomputed exactly, and every EBGM/EB05 is reproduced to within 1% in all four bands, by `code/verify_statistics.py` |
 | Signal flags, signal counts and the 423 graph count | Re-checked by `code/verify_signal_flags.py` (runs from this archive) |
 | Counts reported in the manuscript | Re-checked by `code/verify_reported_counts.py` against `dataset/` and S8 Table; the script lists the few numbers that rest on the dashboard alone |
 | Comparison with drug labels (S9 Table) | Script, drug-name list and aggregate output included; rerunning needs your own SIDER 4.1 and MedDRA 28.1 copies |
@@ -119,7 +121,7 @@ Under this strict rule, `62,981` of the `66,400` flagged pairs (`94.9%`) satisfy
 
 <!-- Update or remove each item when it is resolved. -->
 
-1. **EBGM prior.** Only pairs with n11 ≥ 3 are stored, so the MGPS prior is fitted to a truncated sample; in all four bands the fit converges towards near-boundary mixtures. EBGM for pairs with very small expected counts is best read as a ranking. (`code/verify_statistics.py` reproduces all 92,546 pairs to < 1%.)
+1. **EBGM prior.** Only pairs with n11 ≥ 3 are stored, so the MGPS prior is fitted to a truncated sample. Because the unconstrained fit tends towards a zero shape parameter, both Gamma shape parameters in `code/analytics_ebgm.py` are bounded below at 1e-3 (the bound is reached in four of the four bands); with this bound and fixed multi-start optimisation, the fit is deterministic, and `code/verify_statistics.py` reproduces every stored EBGM and EB05 to within 1% in all four bands. EBGM for pairs with very small expected counts is best read as a ranking.
 2. **Front end.** The dashboard's web front end and web API are not included.
 3. **Graph model.** On held-out 5-year pooled CHILD-band edges (3,337 drugs, 8,172 ADRs, 118,997 edges) the HANConv model beats common neighbours and Adamic–Adar on mean score (0.9056 / 0.9089) while trailing preferential attachment (0.9396 / 0.9511) across every seed; its rankings of unreported pairs remain exploratory prompts for analyst review.
 4. **Flags are not adverse reactions by default.** About one fifth (20.3%) of the 66,400 flagged pairs are product-use, exposure, lack-of-effect, device or indication terms, and the statistics do not rank label-listed reactions higher (S9 Table). Review flags by term category.
@@ -165,7 +167,7 @@ Each script prints PASS or FAIL for every number it checks and exits with status
 
 - **Code** (`code/`): MIT License, see [`LICENSE`](LICENSE).
 - **Data, tables, figures and documents** (`dataset/`, `Supplementary_Information/`, `Submission_Figures/`, README files): Creative Commons Attribution 4.0 International (CC BY 4.0), see [`DATA_LICENSE.md`](DATA_LICENSE.md).
-- **Statutory Copyright Registration (India):** `PulseTech FAERS Pediatric ADR Dashboard`, Certificate / ROC No. **`SW-2026024546`** (Application / Diary No. `SW-26162/2026-CO`; filed 4 June 2026, issued 27 November 2026; Registered Authors & Owners: Atherv Deepak Telkar and Amey Deepak Telkar).
-  - **Verify in the Official Register:** [Copyright Office, Government of India — Search Register of Copyrights](https://copyright.gov.in/SearchRoc.aspx) (search ROC No. `SW-2026024546` or Diary No. `SW-26162/2026-CO`) · [Application Status Portal](https://copyright.gov.in/frmStatusGenUser.aspx) · [Intellectual Property India (`ipindia.gov.in`)](https://ipindia.gov.in/) · [Full Registration Notice](DATA_LICENSE.md#statutory-software-copyright-registration-india)
+- **Statutory Copyright Registration (India):** `PulseTech FAERS Pediatric ADR Dashboard`, Certificate / ROC No. **`SW-2026024546`** (Application No. `SW-26162/2026-CO`; filed 4 June 2026, issued 27 November 2026; Registered Authors & Owners: Atherv Deepak Telkar and Amey Deepak Telkar).
+  - **Verify in the Official Register:** [Copyright Office, Government of India — Search Register of Copyrights](https://copyright.gov.in/SearchRoc.aspx) (search ROC No. `SW-2026024546` or Application No. `SW-26162/2026-CO`) · [Application Status Portal](https://copyright.gov.in/frmStatusGenUser.aspx) · [Intellectual Property India (`ipindia.gov.in`)](https://ipindia.gov.in/) · [Full Registration Notice](DATA_LICENSE.md#statutory-software-copyright-registration-india)
 
 FAERS data are a public FDA resource; MedDRA is licensed from the MSSO and no MedDRA dictionary files are included.

@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     PULSETECH_IP_WHITELIST: str = ""
     PULSETECH_RATE_LIMIT: int = 100
     PULSETECH_LICENSE_KEY: str = ""
-    PULSETECH_LICENSE_EXPIRY: str = "2027-12-31"
+    PULSETECH_LICENSE_EXPIRY: str = ""   # deployment setting only; empty = no expiry. Not used by the deposited analysis code
     PULSETECH_INTEGRITY_FILE: str = ""
     PULSETECH_AUDIT_LOG: str = "security_audit.log"
     PULSETECH_PRODUCTION: str = ""
