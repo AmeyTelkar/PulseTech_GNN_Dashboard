@@ -15,7 +15,7 @@ def compute_ic(ct: dict) -> dict:
     IC = log2((n11 + 0.5) / (expected + 0.5))
     expected = (n1x * nx1) / nxx
 
-    Signal criteria: IC025 (lower 95% CI bound) > 0
+    Signal criteria: IC025 (conservative lower bound: IC - 3.3 * SD) > 0
     """
     n11, n1x, nx1, nxx = ct["n11"], ct["n1x"], ct["nx1"], ct["nxx"]
 
@@ -27,7 +27,7 @@ def compute_ic(ct: dict) -> dict:
     # Shrinkage: add 0.5 to handle zeros
     ic = np.log2((n11 + 0.5) / (expected + 0.5))
 
-    # Approximate 95% CI lower bound
+    # Conservative lower bound (3.3 SD, stricter than 95% / 1.96 SD)
     var_ic = 1 / ((n11 + 0.5) * np.log(2) ** 2)
     ic025 = ic - 3.3 * np.sqrt(var_ic)
 
