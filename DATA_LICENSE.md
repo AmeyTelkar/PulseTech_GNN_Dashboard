@@ -1,6 +1,6 @@
 # Licence and Copyright Registration for Code, Data, Tables, Figures and Documents
 
-The source code in `code/` is licensed under the **MIT License** (see `LICENSE`).
+All software source code in `backend/`, `frontend/`, `code/`, and `docker-compose.yml` is licensed under the **MIT License** (see `LICENSE`).
 
 Everything else in this repository (the database exports in `dataset/`, the tables and figure in `Supplementary_Information/`, the figures in `Submission_Figures/`, and the README files) is licensed under the **Creative Commons Attribution 4.0 International License (CC BY 4.0)**: you may share and adapt it for any purpose, provided you give appropriate credit, link to the licence and indicate if changes were made.
 
@@ -17,7 +17,7 @@ Copyright (c) 2026 Atherv Telkar, Amey Telkar, Akshay Javalgikar, Darshan Ruikar
 - **Registered Authors and Owners:** Atherv Deepak Telkar and Amey Deepak Telkar
 - **Official Registry Verification:** [Search Register of Copyrights (`copyright.gov.in/SearchRoc.aspx`)](https://copyright.gov.in/SearchRoc.aspx) · [Application Status (`copyright.gov.in/frmStatusGenUser.aspx`)](https://copyright.gov.in/frmStatusGenUser.aspx) · [Copyright Office, Government of India (`ipindia.gov.in`)](https://ipindia.gov.in/)
 
-This statutory copyright registration formally records authorship and creation priority of the PulseTech software dashboard. The deposited backend scripts in `code/` remain openly licensed for inspection and reuse under the MIT License (`LICENSE`), and derived analytical tables and figures remain licensed under CC BY 4.0.
+This statutory copyright registration formally records authorship and creation priority of the PulseTech software dashboard. All deposited backend, frontend, and analytical source code (`backend/`, `frontend/`, `code/`) remains openly licensed for inspection, execution, and reuse under the MIT License (`LICENSE`), and derived analytical tables and figures remain licensed under CC BY 4.0.
 
 ## Exclusions
 

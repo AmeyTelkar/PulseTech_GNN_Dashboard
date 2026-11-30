@@ -115,14 +115,14 @@ Under this strict rule, `62,981` of the `66,400` flagged pairs (`94.9%`) satisfy
 | Pipeline, statistics, graph construction, model, training, link ranking | Source included (`code/`); running it needs PostgreSQL and the FAERS quarterly files |
 | Fig 3 and S1 Fig | Regenerable from `code/figure_sources/` (Fig 3: xelatex, then converted to TIFF; S1 Fig: pdflatex) |
 | Figs 1, 2, 4–9 | Dashboard screenshots |
-| Dashboard front end and web API (graph view, top-500 edge selection) | Not included |
+| Full-stack web dashboard (`backend/` FastAPI API + SQL models + Alembic + Celery + `frontend/` React UI + `docker-compose.yml`) | Included under the MIT licence; run via `docker compose up --build` or manual setup |
 
 ### Known issues in this version
 
 <!-- Update or remove each item when it is resolved. -->
 
 1. **EBGM prior.** Only pairs with n11 ≥ 3 are stored, so the MGPS prior is fitted to a truncated sample. Because the unconstrained fit tends towards a zero shape parameter, both Gamma shape parameters in `code/analytics_ebgm.py` are bounded below at 1e-3 (the bound is reached in four of the four bands); with this bound and fixed multi-start optimisation, the fit is deterministic, and `code/verify_statistics.py` reproduces every stored EBGM and EB05 to within 1% in all four bands. EBGM for pairs with very small expected counts is best read as a ranking.
-2. **Front end.** The dashboard's web front end and web API are not included.
+2. **Database initialization.** The PostgreSQL database starts empty (`docker compose up --build` or `backend/setup_db.py`); analysts populate it from public FDA FAERS quarterly ASCII files through the Step 0–13 ingestion pipeline, while the standalone verification scripts in `code/` check every manuscript count and statistic directly from `S8_Table` and `dataset/` without a database.
 3. **Graph model.** On held-out 5-year pooled CHILD-band edges (3,337 drugs, 8,172 ADRs, 118,997 edges) the HANConv model beats common neighbours and Adamic–Adar on mean score (0.9056 / 0.9089) while trailing preferential attachment (0.9396 / 0.9511) across every seed; its rankings of unreported pairs remain exploratory prompts for analyst review.
 4. **Flags are not adverse reactions by default.** About one fifth (20.3%) of the 66,400 flagged pairs are product-use, exposure, lack-of-effect, device or indication terms, and the statistics do not rank label-listed reactions higher (S9 Table). Review flags by term category.
 
@@ -165,7 +165,7 @@ Each script prints PASS or FAIL for every number it checks and exits with status
 
 ## License and Copyright Registration
 
-- **Code** (`code/`): MIT License, see [`LICENSE`](LICENSE).
+- **Code** (`backend/`, `frontend/`, `code/`, `docker-compose.yml`): MIT License, see [`LICENSE`](LICENSE).
 - **Data, tables, figures and documents** (`dataset/`, `Supplementary_Information/`, `Submission_Figures/`, README files): Creative Commons Attribution 4.0 International (CC BY 4.0), see [`DATA_LICENSE.md`](DATA_LICENSE.md).
 - **Statutory Copyright Registration (India):** `PulseTech FAERS Pediatric ADR Dashboard`, Certificate / ROC No. **`SW-2026024546`** (Application No. `SW-26162/2026-CO`; filed 4 June 2026, issued 27 November 2026; Registered Authors & Owners: Atherv Deepak Telkar and Amey Deepak Telkar).
   - **Verify in the Official Register:** [Copyright Office, Government of India — Search Register of Copyrights](https://copyright.gov.in/SearchRoc.aspx) (search ROC No. `SW-2026024546` or Application No. `SW-26162/2026-CO`) · [Application Status Portal](https://copyright.gov.in/frmStatusGenUser.aspx) · [Intellectual Property India (`ipindia.gov.in`)](https://ipindia.gov.in/) · [Full Registration Notice](DATA_LICENSE.md#statutory-software-copyright-registration-india)

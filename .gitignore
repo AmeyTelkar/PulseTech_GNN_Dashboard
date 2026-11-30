@@ -14,8 +14,13 @@ PulseTech_PLOSONE_*.pdf
 MedDRA*/
 *.asc
 
-# Python
+# Python / Node / Local Env
 __pycache__/
 *.pyc
+.venv/
+node_modules/
+frontend/dist/
 .env
 !code/.env.example
+!backend/.env.example
+*.log

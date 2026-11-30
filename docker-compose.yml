@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulsetech}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulsetech_dev_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-faers_pediatric}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pulsetech} -d ${POSTGRES_DB:-faers_pediatric}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pulsetech}:${POSTGRES_PASSWORD:-pulsetech_dev_change_me}@postgres:5432/${POSTGRES_DB:-faers_pediatric}
+      DATABASE_URL_SYNC: postgresql+psycopg2://${POSTGRES_USER:-pulsetech}:${POSTGRES_PASSWORD:-pulsetech_dev_change_me}@postgres:5432/${POSTGRES_DB:-faers_pediatric}
+      REDIS_URL: redis://redis:6379/0
+      PULSETECH_SECRET_KEY: ${PULSETECH_SECRET_KEY:-dev_change_before_deployment}
+      PULSETECH_ADMIN_USER: ${PULSETECH_ADMIN_USER:-analyst}
+      PULSETECH_ADMIN_PASS: ${PULSETECH_ADMIN_PASS:-change_this_password}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:80,http://localhost,http://localhost:5173}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  pg_data:
