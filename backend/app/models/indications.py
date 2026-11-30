@@ -1,4 +1,4 @@
-from sqlalchemy import Column, BigInteger, Integer, String, Text, ForeignKey
+from sqlalchemy import Column, BigInteger, Integer, String, Text, Boolean, ForeignKey
 from app.database import Base
 
 
@@ -11,3 +11,4 @@ class Indication(Base):
     drug_seq = Column(Integer)
     indi_pt = Column(Text)
     source_quarter = Column(String(6), nullable=False)
+    is_superseded = Column(Boolean, server_default="false", nullable=False, default=False)

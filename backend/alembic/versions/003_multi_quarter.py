@@ -65,11 +65,8 @@ def upgrade():
     ))
 
     # Update existing unique constraint to include quarter_filter
-    # Note: PostgreSQL auto-named this differently from the Alembic name
-    op.drop_constraint(
-        "signal_cache_drugname_normalized_pt_term_age_group_key",
-        "signal_cache", type_="unique",
-    )
+    op.execute("ALTER TABLE signal_cache DROP CONSTRAINT IF EXISTS signal_cache_drugname_normalized_pt_term_age_group_key")
+    op.execute("ALTER TABLE signal_cache DROP CONSTRAINT IF EXISTS uix_signal_drug_adr_age")
     op.create_unique_constraint(
         "uix_signal_drug_adr_age_qf", "signal_cache",
         ["drugname_normalized", "pt_term", "age_group", "quarter_filter"],

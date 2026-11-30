@@ -32,6 +32,7 @@ from app.routers import upload, demographics, signals, reactions, outcomes, gnn,
 from app.routers import auth_router
 from app.auth import require_auth
 from app.core.warmer import prewarm_dashboard_and_reports_sync
+from app.db_init import ensure_schema
 from app.security import rate_limit_middleware, ip_whitelist_middleware, request_logging_middleware
 
 
@@ -44,6 +45,7 @@ async def prewarm_report_cache():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await asyncio.to_thread(ensure_schema)
     asyncio.create_task(prewarm_report_cache())
     yield
 

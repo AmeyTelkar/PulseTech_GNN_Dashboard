@@ -312,10 +312,18 @@ def _run_pipeline_sync(files: dict, quarter: str, skip_rxnorm: bool) -> tuple:
         if col in demo.columns:
             null_rates[col] = round(demo[col].isna().mean() * 100, 1)
 
+    drug_norm_col = (
+        parsed["DRUG"]["drugname_normalized"]
+        if "drugname_normalized" in parsed["DRUG"].columns
+        else parsed["DRUG"]["drugname"].fillna("UNKNOWN").str.lower().str.strip()
+    )
+
     drug_sample = []
-    if "drugname" in parsed["DRUG"].columns and "drugname_normalized" in parsed["DRUG"].columns:
+    if "drugname" in parsed["DRUG"].columns:
+        sample_df = parsed["DRUG"][["drugname"]].copy()
+        sample_df["drugname_normalized"] = drug_norm_col
         drug_sample = (
-            parsed["DRUG"][["drugname", "drugname_normalized"]]
+            sample_df[["drugname", "drugname_normalized"]]
             .drop_duplicates()
             .head(10)
             .to_dict("records")
@@ -339,7 +347,10 @@ def _run_pipeline_sync(files: dict, quarter: str, skip_rxnorm: bool) -> tuple:
     gnn_drugs = 0
     gnn_adrs = 0
     try:
-        ps_drugs = parsed["DRUG"][parsed["DRUG"]["role_cod"] == "PS"]
+        drug_with_norm = parsed["DRUG"].copy()
+        if "drugname_normalized" not in drug_with_norm.columns:
+            drug_with_norm["drugname_normalized"] = drug_norm_col
+        ps_drugs = drug_with_norm[drug_with_norm["role_cod"] == "PS"]
         # Sample if too large to avoid memory/time explosion
         max_rows = 200_000
         if len(ps_drugs) > max_rows:

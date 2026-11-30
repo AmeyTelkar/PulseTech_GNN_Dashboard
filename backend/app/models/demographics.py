@@ -25,4 +25,5 @@ class Demographic(Base):
     occr_country = Column(String(5))
     event_dt_partial = Column(Boolean, default=False)
     source_quarter = Column(String(6), nullable=False, index=True)
+    is_superseded = Column(Boolean, server_default="false", nullable=False, default=False)
     session_id = Column(UUID(as_uuid=True), ForeignKey("upload_sessions.session_id"))

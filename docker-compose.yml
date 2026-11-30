@@ -33,6 +33,7 @@ services:
       PULSETECH_SECRET_KEY: ${PULSETECH_SECRET_KEY:-dev_change_before_deployment}
       PULSETECH_ADMIN_USER: ${PULSETECH_ADMIN_USER:-analyst}
       PULSETECH_ADMIN_PASS: ${PULSETECH_ADMIN_PASS:-change_this_password}
+      SKIP_RXNORM: ${SKIP_RXNORM:-0}
       ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:80,http://localhost,http://localhost:5173}
     depends_on:
       postgres:

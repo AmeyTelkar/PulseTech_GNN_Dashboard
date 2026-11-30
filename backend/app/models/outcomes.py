@@ -1,4 +1,4 @@
-from sqlalchemy import Column, BigInteger, Integer, String, ForeignKey
+from sqlalchemy import Column, BigInteger, Integer, String, Boolean, ForeignKey
 from app.database import Base
 
 
@@ -11,3 +11,4 @@ class Outcome(Base):
     outc_cod = Column(String(2), nullable=False)
     severity_score = Column(Integer, nullable=False)
     source_quarter = Column(String(6), nullable=False)
+    is_superseded = Column(Boolean, server_default="false", nullable=False, default=False)

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, BigInteger, Integer, String, Text, ForeignKey, Index
+from sqlalchemy import Column, BigInteger, Integer, String, Text, Boolean, ForeignKey, Index
 from app.database import Base
 
 
@@ -21,3 +21,4 @@ class Drug(Base):
     dechal = Column(String(1))
     rechal = Column(String(1))
     source_quarter = Column(String(6), nullable=False)
+    is_superseded = Column(Boolean, server_default="false", nullable=False, default=False)

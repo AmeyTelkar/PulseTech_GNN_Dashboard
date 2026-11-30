@@ -25,7 +25,16 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 
 ```
 .
-├── code/                          # Backend source of PulseTech (see code/README.md)
+├── backend/                       # FastAPI web API: routers, SQLAlchemy models, Alembic migrations,
+│   │                              #   13-step pipeline, signal engine, GNN modules, stored procedures
+│   ├── app/db_init.py             # Creates the database schema when the backend starts
+│   ├── setup_db.py                # Same, for a manual (non-Docker) setup
+│   ├── .env.example               # Settings template (no real values)
+│   └── requirements.txt           # Pinned Python 3.11 dependencies of the web API
+├── frontend/                      # React 18 user interface (Vite); served by nginx in Docker
+├── docker-compose.yml             # Starts PostgreSQL 16, Redis 7, the backend and the frontend
+├── sample_data/                   # Synthetic FAERS-format test dataset (no real reports)
+├── code/                          # Standalone scripts of PulseTech (see code/README.md)
 │   ├── orchestrator.py            # 13-step ingestion pipeline
 │   ├── validator.py, deduplicator.py, pipeline_*.py   # pipeline steps
 │   ├── analytics_prr.py, _ror.py, _ic.py, _ebgm.py    # disproportionality statistics
@@ -129,6 +138,30 @@ Under this strict rule, `62,981` of the `66,400` flagged pairs (`94.9%`) satisfy
 IC is computed as log2((n11 + 0.5)/(E + 0.5)) (`code/analytics_ic.py`), as stated in the manuscript's Eq 2.
 
 Training parameters in manuscript Table 5 and S4 Table (100 epochs, learning rate 0.01, weight decay 1e-4, 80/10/10 split) match `code/gnn_trainer.py`.
+
+## Running the full dashboard
+
+You need Docker with Docker Compose.
+
+1. Create a file named `.env` next to `docker-compose.yml` and set your own values for `POSTGRES_PASSWORD`, `PULSETECH_ADMIN_USER`, `PULSETECH_ADMIN_PASS` and `PULSETECH_SECRET_KEY`. The defaults written in `docker-compose.yml` are placeholders for a local test only.
+2. Run `docker compose up --build`.
+3. Open http://localhost and log in with the admin user from step 1. The web API runs on port 8000; nginx forwards `/api/` to it.
+4. In the Upload Hub, upload the seven ASCII files of one FAERS quarter (DEMO, DRUG, REAC, OUTC, RPSR, THER, INDI) from https://fis.fda.gov/extensions/FPD-QDE-FAERS/FPD-QDE-FAERS.html, review the Step 0–12 preview, and approve Step 13 to write the quarter to the database.
+
+The database starts empty; the backend creates the schema when it starts (`backend/app/db_init.py`). Without Docker: install Python 3.11 and PostgreSQL, run `pip install -r backend/requirements.txt`, copy `backend/.env.example` to `backend/.env` and fill it in; in `backend/`, set the PostgreSQL connection in the environment variables `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE` (read by `setup_db.py`), run `python setup_db.py` and then `uvicorn app.main:app --port 8000`; and run `npm install` and `npm run dev` in `frontend/` (the Vite development server forwards `/api` to port 8000).
+
+## Quick End-to-End Verification
+
+`code/run_demo_smoke.py` runs the whole system on the synthetic quarter in `sample_data/FAERS_SYNTHETIC_DEMO_2025Q1/` (66 invented reports): upload and Steps 0–12, the Step 13 approval and database write, signal computation (PRR, ROR, IC, EBGM), the Demographics, Reactions, Outcomes and Report endpoints, the PDF export, and 20 epochs of HANConv training with link scoring. Use an empty PostgreSQL database and Python 3.11 with `backend/requirements.txt` installed:
+
+```
+set PULSETECH_ADMIN_USER=analyst
+set PULSETECH_ADMIN_PASS=<a password for this test>
+set PULSETECH_SECRET_KEY=<any long random string>
+python code/run_demo_smoke.py --database-url postgresql+psycopg2://USER:PASSWORD@localhost:5432/pulsetech_smoke --username analyst --password <the same password>
+```
+
+(On Linux or macOS use `export` instead of `set`.) To test a running Docker Compose deployment instead, pass `--base-url http://localhost:8000` with the admin user name and password. The script prints each of its seven steps and ends with `ALL END-TO-END SMOKE CHECKS PASSED`. On the synthetic data, the preview reports 66 raw reports, 64 after deduplication and 58 pediatric reports, and the signal step evaluates 30 drug–ADR pairs. The GNN scores on these few synthetic edges only show that training runs; they are not a measure of model quality.
 
 ## Running the checks
 

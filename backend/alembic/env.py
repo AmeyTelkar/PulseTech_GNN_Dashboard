@@ -11,7 +11,7 @@ from app.models import *  # noqa: F401,F403
 
 config = context.config
 if os.environ.get("DATABASE_URL_SYNC"):
-    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL_SYNC"])
+    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL_SYNC"].replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
