@@ -6,7 +6,7 @@ Everything else in this repository (the database exports in `dataset/`, the tabl
 
 Full licence text: https://creativecommons.org/licenses/by/4.0/legalcode
 
-Copyright (c) 2026 Atherv Telkar, Amey Telkar, Akshay Javalgikar, Darshan Ruikar, Nitin Madanwale
+Copyright (c) 2026 Atherv Telkar, Amey Telkar, Akshay Javalgikar, Darshan Ruikar, Nitin Madanwale, Shilpa Suresh
 
 ## Statutory Software Copyright Registration (India)
 

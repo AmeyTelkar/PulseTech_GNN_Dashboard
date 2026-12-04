@@ -12,7 +12,7 @@ Each workbook is a values-only export from the PulseTech PostgreSQL analytical s
 | `CHILD_Band_104Drugs_265ADRs_Graph.xlsx` | CHILD-band display graph (`5YR_POOLED`, top 500 edges sorted deterministically): node summary, role breakdown, and all 500 edges with PRR, ROR, IC, EBGM, χ², interval bounds and Signal flag | Fig 6, Fig 7, Table 1, Table 11, Table 12 context |
 | `MEDDRA_LICENSE_NOTE.txt` | MedDRA licensing note | — |
 
-The complete 5-year pooled signal-detection results (92,546 drug–ADR pairs, 66,400 flagged, four resolved bands, `5YR_POOLED`) are in `../Supplementary_Information/S8_Table_Complete_Signal_Detection.xlsx`, with the contingency counts from which every statistic can be recomputed.
+The complete 5-year pooled signal-detection results (92,546 drug–ADR–age-band combinations, 66,400 flagged, four resolved bands, `5YR_POOLED`) are in `../Supplementary_Information/S8_Table_Complete_Signal_Detection.xlsx`, with the contingency counts from which every statistic can be recomputed.
 
 ## Notes
 

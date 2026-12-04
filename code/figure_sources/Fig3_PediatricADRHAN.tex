@@ -34,8 +34,8 @@
 ]
 
 \node[layerbox] (INPUT) at (0,0) {{\boxtitle Heterogeneous Graph}\\[2pt]Nodes: drug, adr, cohort\\One-hot identity features};
-\node[pipebox, below=0.65cm of INPUT] (L1) {{\boxtitle HANConv Layer 1}\\[2pt]4 attention heads\\Dropout 0.3, ELU};
-\node[pipebox, below=0.65cm of L1] (L2) {{\boxtitle HANConv Layer 2}\\[2pt]1 attention head\\Dropout 0.1, Linear};
+\node[pipebox, below=0.65cm of INPUT] (L1) {{\boxtitle HANConv Layer 1}\\[2pt]4 attention heads\\Dropout 0.3, ReLU, ELU};
+\node[pipebox, below=0.65cm of L1] (L2) {{\boxtitle HANConv Layer 2}\\[2pt]1 attention head\\Dropout 0.1, ReLU};
 \node[gatebox, below=0.65cm of L2] (DEC) {{\boxtitle Dot-product Decoder}\\[2pt]Link prediction};
 
 \draw[arr] (INPUT) -- (L1);
@@ -44,7 +44,7 @@
 
 \node[font=\sidetext, right=0.25cm of L1, align=left] {Node-level \&\\semantic-level attention};
 \node[font=\sidetext, right=0.25cm of L2, align=left] {Node embeddings};
-\node[font=\sidetext, right=0.25cm of DEC, align=left] {Edge probabilities};
+\node[font=\sidetext, right=0.25cm of DEC, align=left] {Edge scores};
 
 \node[rectangle, draw=gray!50, dashed, rounded corners, fit=(L1) (L2) (DEC), inner sep=0.3cm] (MODEL) {};
 \node[above left, font=\boxtitle, text=jgrey] at (MODEL.north west) {PediatricADRHAN};

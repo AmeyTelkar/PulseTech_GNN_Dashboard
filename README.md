@@ -2,7 +2,7 @@
 
 **Full Title:** PulseTech: Design and implementation of a human-in-the-loop web dashboard for pediatric FAERS pharmacovigilance with heterogeneous graph neural network signal exploration
 
-**Authors:** Telkar A, Telkar A, Javalgikar A, Ruikar D, Madanwale N.
+**Authors:** Telkar A, Telkar A, Javalgikar A, Ruikar D, Madanwale N, Suresh S.
 
 **Journal:** PLOS ONE (submitted)
 
@@ -79,7 +79,7 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 | Patient records (active deduplicated / raw load sum) | 3,420,201 active (3,875,098 raw minus 454,897 superseded) |
 | Records with a resolved pediatric age band | 606,334 (Neonate 23,704 · Infant 29,963 · Child 149,389 · Adolescent 403,278) |
 | Records with unresolved age (kept as an explicit Unknown band) | 2,813,867 (82.27%) |
-| Drug–ADR pairs evaluated, four resolved bands (`5YR_POOLED` cache, `n11 ≥ 3`) | 92,546 (2,286 suspect drugs, 5,715 MedDRA terms) |
+| Drug–ADR–age-band combinations evaluated, four resolved bands (`5YR_POOLED` cache, `n11 ≥ 3`) | 92,546 (2,286 suspect drugs, 5,715 MedDRA terms) |
 | Flagged signals, four resolved bands (`5YR_POOLED`) | 66,400 (2,265 flagged suspect drugs, 5,613 flagged MedDRA terms) |
 | … of which also meet the Evans criteria (`PRR ≥ 2`, `χ² ≥ 4`) | 62,981 (94.9%) |
 | … pairs meeting `EB05 > 2` (of which 7 flagged by `EB05 > 2` alone) | 45,828 (7 unique to `EB05 > 2`) |
@@ -190,7 +190,7 @@ Each script prints PASS or FAIL for every number it checks and exits with status
 
 ## Citation
 
-> Telkar A, Telkar A, Javalgikar A, Ruikar D, Madanwale N. PulseTech: Design and implementation of a human-in-the-loop web dashboard for pediatric FAERS pharmacovigilance with heterogeneous graph neural network signal exploration. *PLOS ONE* (submitted).
+> Telkar A, Telkar A, Javalgikar A, Ruikar D, Madanwale N, Suresh S. PulseTech: Design and implementation of a human-in-the-loop web dashboard for pediatric FAERS pharmacovigilance with heterogeneous graph neural network signal exploration. *PLOS ONE* (submitted).
 
 **Zenodo DOI:** [10.5281/zenodo.23858299](https://doi.org/10.5281/zenodo.23858299)
 
