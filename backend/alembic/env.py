@@ -3,15 +3,19 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 import sys
 import os
+from dotenv import load_dotenv
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+_BACKEND_DIR = os.path.dirname(os.path.dirname(__file__))
+sys.path.insert(0, _BACKEND_DIR)
+load_dotenv(os.path.join(_BACKEND_DIR, ".env"))
 
 from app.database import Base
 from app.models import *  # noqa: F401,F403
 
 config = context.config
-if os.environ.get("DATABASE_URL_SYNC"):
-    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL_SYNC"].replace("%", "%%"))
+_sync_url = os.environ.get("DATABASE_URL_SYNC") or os.environ.get("DATABASE_URL", "").replace("+asyncpg", "+psycopg2")
+if _sync_url:
+    config.set_main_option("sqlalchemy.url", _sync_url.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 

@@ -66,7 +66,10 @@ def commit_to_db_task(self, pipeline_task_id: str, session_id: str):
     year = result_data["year"]
 
     # Use sync engine for bulk insert
-    sync_url = settings.DATABASE_URL_SYNC
+    sync_url = (
+        settings.DATABASE_URL_SYNC
+        or settings.DATABASE_URL.replace("+asyncpg", "+psycopg2").replace("asyncpg://", "psycopg2://")
+    )
     engine = create_engine(sync_url)
 
     try:

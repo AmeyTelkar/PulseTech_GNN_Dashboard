@@ -1,4 +1,4 @@
-from sqlalchemy import Column, BigInteger, String, Text, Numeric, Integer, Boolean, DateTime, func, UniqueConstraint, Index
+from sqlalchemy import Column, BigInteger, String, Text, Numeric, Integer, Boolean, DateTime, func, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from app.database import Base
 
@@ -9,7 +9,7 @@ class SignalCache(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     drugname_normalized = Column(Text, nullable=False, index=True)
     pt_term = Column(Text, nullable=False, index=True)
-    age_group = Column(String(20), nullable=False, index=True)
+    age_group = Column(String(30), nullable=False, index=True)
     n11 = Column(Integer, nullable=False)
     n1x = Column(Integer, nullable=False)
     nx1 = Column(Integer, nullable=False)

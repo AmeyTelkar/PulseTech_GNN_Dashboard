@@ -19,6 +19,10 @@ async def _run_pipeline_background(task_id: str, file_data: dict, quarter: str, 
     try:
         preview_stats, demo, parsed = await run_pipeline(file_data, quarter)
 
+        # Persist verified raw 7-file quarter cleanly so future 2026+ quarters also appear in Tab 10 (Raw Files)
+        from app.core.raw_files_exporter import save_uploaded_raw_quarter_files
+        await asyncio.to_thread(save_uploaded_raw_quarter_files, quarter, file_data)
+
         _pipeline_store[task_id] = {
             "status": "ready",
             "preview": preview_stats,

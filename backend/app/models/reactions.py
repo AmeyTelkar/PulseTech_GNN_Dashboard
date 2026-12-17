@@ -1,4 +1,4 @@
-from sqlalchemy import Column, BigInteger, String, Text, Boolean, ForeignKey, Index
+from sqlalchemy import Column, BigInteger, String, Text, Boolean, ForeignKey
 from app.database import Base
 
 
@@ -10,5 +10,5 @@ class Reaction(Base):
     caseid = Column(BigInteger, nullable=False)
     pt_term = Column(Text, nullable=False, index=True)
     drug_rec_act = Column(Text)
-    source_quarter = Column(String(6), nullable=False)
+    source_quarter = Column(String(20), nullable=False)
     is_superseded = Column(Boolean, server_default="false", nullable=False, default=False)

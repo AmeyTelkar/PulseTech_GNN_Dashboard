@@ -12,7 +12,12 @@ import pandas as pd
 import numpy as np
 from typing import Dict, Tuple
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from app.pipeline.validator import detect_file_type, validate_file
+from app.pipeline.validator import (
+    detect_file_type,
+    validate_file,
+    validate_raw_faers_delimiter,
+    validate_cross_file_linkage,
+)
 from app.pipeline.deduplicator import deduplicate_demo, clean_drug_roles
 from app.pipeline.age_normalizer import normalize_age, assign_ich_e11_group
 from app.pipeline.pediatric_filter import filter_pediatric
@@ -130,18 +135,21 @@ def parse_faers_file(raw_bytes: bytes) -> pd.DataFrame:
 
 
 def _parse_single_file(filename: str, raw: bytes) -> tuple:
-    """Parse a single file - designed for parallel execution."""
+    """Parse and strictly validate a single FDA FAERS file - designed for parallel execution."""
     if isinstance(raw, str):
         raw = raw.encode("utf-8")
     t0 = time.perf_counter()
+    validate_raw_faers_delimiter(raw, filename=filename)
     df = parse_faers_file(raw)
-    ftype = detect_file_type(df)
+    ftype = detect_file_type(df, filename=filename)
     df = _normalize_columns(df, ftype)
     df = _drop_useless_columns(df, ftype)
-    vr = validate_file(df, ftype)
+    vr = validate_file(df, ftype, filename=filename)
+    if not vr["is_valid"]:
+        raise ValueError("; ".join(vr["errors"]))
     elapsed = time.perf_counter() - t0
     print(f"  Parsed {ftype}: {len(df):,} rows x {len(df.columns)} cols ({elapsed:.1f}s)")
-    return ftype, df, vr
+    return ftype, df, vr, filename
 
 
 def _filter_val_vbm(drug_df: pd.DataFrame) -> pd.DataFrame:
@@ -208,6 +216,7 @@ def _run_pipeline_sync(files: dict, quarter: str, skip_rxnorm: bool) -> tuple:
     # -- PARALLEL Parse & detect (all files at once) ---
     parsed = {}
     validation_results = {}
+    filenames_by_type = {}
 
     print(f"  [PIPELINE] Parsing {len(files)} files in parallel...")
     with ThreadPoolExecutor(max_workers=min(len(files), 4)) as executor:
@@ -216,17 +225,24 @@ def _run_pipeline_sync(files: dict, quarter: str, skip_rxnorm: bool) -> tuple:
             for fn, raw in files.items()
         }
         for future in as_completed(futures):
-            ftype, df, vr = future.result()
+            ftype, df, vr, fname = future.result()
+            if ftype in parsed:
+                raise ValueError(
+                    f"Duplicate FDA table type detected: '{ftype}' uploaded in both '{filenames_by_type[ftype]}' and '{fname}'."
+                )
             parsed[ftype] = df
             validation_results[ftype] = vr
+            filenames_by_type[ftype] = fname
 
     parse_time = time.perf_counter() - pipeline_start
     print(f"  [PIPELINE] All files parsed in {parse_time:.1f}s")
 
-    # ── Step 1: Validate required files ───────────────────────────
+    # ── Step 1: Validate required files & cross-table primaryid linkage ──
     for required in ["DEMO", "DRUG", "REAC", "OUTC"]:
         if required not in parsed:
             raise ValueError(f"Missing required file: {required}. Upload DEMO, DRUG, REAC, OUTC at minimum.")
+
+    validate_cross_file_linkage(parsed, filenames_by_type)
 
     # ── Step 2: Dedup DEMO (caseid + max caseversion + i_f_code tie-break)
     demo_raw_count = len(parsed["DEMO"])

@@ -10,14 +10,38 @@
 [![Copyright ROC](https://img.shields.io/badge/Copyright_ROC-SW--2026024546-1d4ed8)](https://copyright.gov.in/SearchRoc.aspx)
 [![Code License: MIT](https://img.shields.io/badge/Code_License-MIT-green.svg)](LICENSE)
 [![Data License: CC BY 4.0](https://img.shields.io/badge/Data_License-CC_BY_4.0-lightgrey.svg)](DATA_LICENSE.md)
+[![Changelog](https://img.shields.io/badge/Update_Logs-Dec_2026_(v1.8)-0ea5e9)](CHANGELOG.md)
 
 ---
 
 ## Overview
 
-This repository contains the code, derived datasets, supplementary information and figures for PulseTech, a web-based pharmacovigilance dashboard for pediatric reports in the FDA Adverse Event Reporting System (FAERS), 2021Q1–2025Q4. PulseTech combines a 13-step ingestion pipeline with a mandatory human quality gate, in-dashboard four-metric disproportionality analysis (PRR, ROR, IC/BCPNN, EBGM) across ICH E11(R1) pediatric age bands, and an interactive heterogeneous graph attention network (HANConv) view for exploring drug–adverse drug reaction (ADR) relationships.
+This repository contains the code, derived datasets, supplementary information, system architecture blueprints, and copyright/update logs for **PulseTech**, a web-based pharmacovigilance dashboard for pediatric reports in the FDA Adverse Event Reporting System (FAERS), 2021Q1–2025Q4 (with automated archival for `2026+` uploads). PulseTech combines a **strict 6-rule FDA schema validator**, a **13-step ingestion pipeline** with a mandatory **human quality gate**, PostgreSQL storage with **partial active B-tree indexes** (`38,120,470` active clean rows across 7 tables / `3,420,201` deduplicated active cases in the 20-quarter corpus), in-dashboard **four-metric disproportionality analysis** (`PRR`, `ROR`, `IC/BCPNN`, `EBGM`) across ICH E11(R1) pediatric age bands, an interactive **heterogeneous graph attention network (`PediatricADRHAN` / `HANConv`)** view, sub-second zero-loss **Raw vs Cleaned A3/A4 PDF exporters**, and a **Multimodal Agentic RAG Copilot**.
 
 Disproportionality signals are hypothesis-generating reporting associations, not causal findings.
+
+---
+
+## System Architecture (10-Stage Execution Blueprint)
+
+<p align="center">
+  <img src="docs/architecture/PulseTech_System_Architecture_A3.png" alt="PulseTech Complete System Architecture (A3 Blueprint)" width="100%">
+</p>
+
+- **Vector A3 Landscape Print PDF:** [`docs/architecture/PulseTech_System_Architecture_A3_Print.pdf`](docs/architecture/PulseTech_System_Architecture_A3_Print.pdf)
+- **Interactive HTML5 Animated Flow Viewer:** [`docs/architecture/PulseTech_Live_Architecture_Interactive.html`](docs/architecture/PulseTech_Live_Architecture_Interactive.html)
+- **Dashboard Modules (10 Protected Tabs + AI Copilot, powered by 13 FastAPI Routers):**
+  1. `Upload Hub` (`/upload` · `UploadHub.jsx`) — 7-file `$`-delimited FDA upload, strict 6-rule validator, 13-step preview, Human Approve gate & `2026+` raw archival
+  2. `Demographics` (`/demographics` · `Demographics.jsx`) — ICH E11(R1) bands, sex distribution & top reporter countries
+  3. `ADR Analysis` (`/adr-analysis` · `ADRAnalysis.jsx`) — MedDRA PT rankings, SOC heatmap & Suspect Drug–ADR co-occurrences
+  4. `Signal Detection` (`/signals` · `SignalDetection.jsx`) — 2×2 contingency evaluation (`PRR`, `ROR`, `IC025`, `EBGM`/`EB05`) & CSV export
+  5. `GNN Network` (`/gnn` · `GNNNetworkView.jsx`) — Sigma.js WebGL `PediatricADRHAN` tripartite graph & novel (`n11 = 0`) ADR prediction
+  6. `Outcomes & Severity` (`/outcomes` · `OutcomesSeverity.jsx`) — 7-tier severity trends (`DE = 7` to `OT = 1`)
+  7. `Report Builder` (`/reports` · `ReportBuilder.jsx`) — Automated multi-page regulatory A4 PDF dossiers
+  8. `Cleaned Datasets` (`/cleaned-datasets` · `CleanedDatasets.jsx`) — Sub-second (`~0.3s`) 27-col flattened PostgreSQL explorer with A3/A4 PDF, Vol-ZIP, 9-sheet `.xlsx` & CSV exports
+  9. `GNN Cleaned Records` (`/gnn-cleaned-records` · `GnnCleanedRecords.jsx`) — `HeteroData` Red Signal vs Indigo edges, `PS/SS/C/I` role counts, `+50%` QoQ emerging hubs & live `HANConv` A3 PDF exports
+  10. `Raw Files` (`/raw-files` · `RawFiles.jsx`) — O(1) 50-line byte-offset inspector for all 7 uncleaned `$`-delimited FDA ASCII files (66 raw columns, 0 dropped) paired side-by-side with live PostgreSQL Cleaned cards & inline A3 PDF previews across `ALL` (`20Q`), `YYYY_ALL`, and `YYYYQN`
+  11. `PulseTech AI Copilot` (`PulseTechCopilot.jsx` · `backend/app/rag/`) — Draggable floating multimodal RAG assistant (`29`-chunk BM25 KB, live PostgreSQL lineage tools, `Windows.Media.Ocr` + multi-image vision, PDF inspection, zero-cost Groq/Gemini REST providers with no Ollama, plus safe UI action execution)
 
 ---
 
@@ -25,16 +49,23 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 
 ```
 .
-├── backend/                       # FastAPI web API: routers, SQLAlchemy models, Alembic migrations,
-│   │                              #   13-step pipeline, signal engine, GNN modules, stored procedures
-│   ├── app/db_init.py             # Creates the database schema when the backend starts
+├── backend/                       # FastAPI web API (13 routers), SQLAlchemy models, Alembic migrations,
+│   │                              #   6-rule validator, 13-step pipeline, signal engine, GNN modules,
+│   │                              #   dual A3/A4/XLSX exporters & Multimodal Agentic RAG engine
+│   ├── app/core/                  # warmer, cache, cleaned_dataset_exporter, gnn_records_exporter, raw_files_exporter
+│   ├── app/rag/                   # Multimodal RAG: agent, db_tools, knowledge_base, llm_providers, vision_ocr
+│   ├── app/routers/               # 13 FastAPI routers (/api/{auth, upload, demographics, signals, reactions,
+│   │                              #   outcomes, gnn, reports, cleaned-datasets, gnn-records, raw-files, chatbot})
+│   ├── app/db_init.py             # Creates schema, metadata checks & 7 partial active B-tree indexes
 │   ├── setup_db.py                # Same, for a manual (non-Docker) setup
-│   ├── .env.example               # Settings template (no real values)
+│   ├── .env.example               # Settings template (no real values or secrets)
 │   └── requirements.txt           # Pinned Python 3.11 dependencies of the web API
-├── frontend/                      # React 18 user interface (Vite); served by nginx in Docker
+├── frontend/                      # React 18 user interface (10 tabs + PulseTechCopilot.jsx); served by nginx
+├── docs/
+│   └── architecture/              # 300-DPI A3 PNG blueprint, Vector A3 Print PDF & Interactive HTML viewer
 ├── docker-compose.yml             # Starts PostgreSQL 16, Redis 7, the backend and the frontend
 ├── sample_data/                   # Synthetic FAERS-format test dataset (no real reports)
-├── code/                          # Standalone scripts of PulseTech (see code/README.md)
+├── code/                          # Standalone manuscript reproduction & verification scripts (see code/README.md)
 │   ├── orchestrator.py            # 13-step ingestion pipeline
 │   ├── validator.py, deduplicator.py, pipeline_*.py   # pipeline steps
 │   ├── analytics_prr.py, _ror.py, _ic.py, _ebgm.py    # disproportionality statistics
@@ -61,11 +92,12 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 │   └── README.md                  # What each workbook supports
 ├── Submission_Figures/            # Figures as submitted (TIFF) + PNG previews
 ├── Supplementary_Information/     # S1–S10 Tables (Excel) and S1 Fig
+├── CHANGELOG.md                   # Complete copyright registration & software update logs (through Dec 2026)
 ├── CITATION.cff
 ├── .zenodo.json                   # Zenodo metadata (authors, licence, keywords)
 ├── .gitattributes                 # keeps files byte-identical (no line-ending conversion)
 ├── LICENSE                        # MIT (code)
-├── DATA_LICENSE.md                # CC BY 4.0 (data, tables, figures, documents)
+├── DATA_LICENSE.md                # CC BY 4.0 (data, tables, architecture figures, documents)
 └── README.md
 ```
 
@@ -196,11 +228,12 @@ Each script prints PASS or FAIL for every number it checks and exits with status
 
 ---
 
-## License and Copyright Registration
+## License, Copyright Registration & Update Logs
 
 - **Code** (`backend/`, `frontend/`, `code/`, `docker-compose.yml`): MIT License, see [`LICENSE`](LICENSE).
-- **Data, tables, figures and documents** (`dataset/`, `Supplementary_Information/`, `Submission_Figures/`, README files): Creative Commons Attribution 4.0 International (CC BY 4.0), see [`DATA_LICENSE.md`](DATA_LICENSE.md).
-- **Statutory Copyright Registration (India):** `PulseTech FAERS Pediatric ADR Dashboard`, Certificate / ROC No. **`SW-2026024546`** (Application No. `SW-26162/2026-CO`; filed 4 June 2026, issued 27 November 2026; Registered Authors & Owners: Atherv Deepak Telkar and Amey Deepak Telkar).
+- **Data, tables, architecture diagrams, figures and documents** (`dataset/`, `docs/architecture/`, `Supplementary_Information/`, `Submission_Figures/`, `CHANGELOG.md`, README files): Creative Commons Attribution 4.0 International (CC BY 4.0), see [`DATA_LICENSE.md`](DATA_LICENSE.md).
+- **Statutory Copyright Registration (India):** `PulseTech FAERS Pediatric ADR Dashboard`, Certificate / ROC No. **`SW-2026024546`** (Application No. `SW-26162/2026-CO`; created 3 June 2026, filed 4 June 2026, issued 27 November 2026; Registered Authors & Owners: Atherv Deepak Telkar and Amey Deepak Telkar).
   - **Verify in the Official Register:** [Copyright Office, Government of India — Search Register of Copyrights](https://copyright.gov.in/SearchRoc.aspx) (search ROC No. `SW-2026024546` or Application No. `SW-26162/2026-CO`) · [Application Status Portal](https://copyright.gov.in/frmStatusGenUser.aspx) · [Intellectual Property India (`ipindia.gov.in`)](https://ipindia.gov.in/) · [Full Registration Notice](DATA_LICENSE.md#statutory-software-copyright-registration-india)
+  - **Complete Copyright & Software Changelog (through Dec 2026):** See [`CHANGELOG.md`](CHANGELOG.md) covering Copyright Application `SW-26162/2026-CO` → ROC Certificate `SW-2026024546` → `v1.6`–`v1.8` releases (architecture diagrams, Tabs 8–10, 6-rule FDA validator, and Multimodal RAG Copilot).
 
 FAERS data are a public FDA resource; MedDRA is licensed from the MSSO and no MedDRA dictionary files are included.

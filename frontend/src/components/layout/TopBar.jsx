@@ -13,6 +13,8 @@ const titleMap = {
   '/gnn': 'GNN Network View',
   '/outcomes': 'Outcomes & Severity',
   '/reports': 'Report Builder',
+  '/cleaned-datasets': 'Cleaned Datasets',
+  '/gnn-cleaned-records': 'GNN Cleaned Records',
 };
 
 function YearQuarterSelector() {

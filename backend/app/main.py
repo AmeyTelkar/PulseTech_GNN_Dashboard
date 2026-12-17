@@ -28,7 +28,20 @@ logger = logging.getLogger("pulsetech")
 
 from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import upload, demographics, signals, reactions, outcomes, gnn, reports, pdf_export
+from app.routers import (
+    upload,
+    demographics,
+    signals,
+    reactions,
+    outcomes,
+    gnn,
+    reports,
+    pdf_export,
+    cleaned_datasets,
+    gnn_records,
+    raw_files,
+    chatbot,
+)
 from app.routers import auth_router
 from app.auth import require_auth
 from app.core.warmer import prewarm_dashboard_and_reports_sync
@@ -46,14 +59,15 @@ async def prewarm_report_cache():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await asyncio.to_thread(ensure_schema)
-    asyncio.create_task(prewarm_report_cache())
+    if not os.getenv("PULSETECH_SKIP_PREWARM"):
+        asyncio.create_task(prewarm_report_cache())
     yield
 
 
 app = FastAPI(
     title="PulseTech FAERS Pediatric ADR API",
     description="Open-source API for pediatric pharmacovigilance on FDA FAERS (MIT License)",
-    version="1.5.0",
+    version="1.8.0",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc",
@@ -78,6 +92,8 @@ app.middleware("http")(ip_whitelist_middleware)
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
+    response.headers["X-Powered-By"] = "PulseTech ANC-031"
+    response.headers["X-Copyright"] = "2026 MIT Vishwaprayag University | Indian Copyright Reg. SW-2026024546"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -93,6 +109,10 @@ app.include_router(outcomes.router, prefix="/api/outcomes", tags=["outcomes"], d
 app.include_router(gnn.router, prefix="/api/gnn", tags=["gnn"], dependencies=[Depends(require_auth)])
 app.include_router(reports.router, prefix="/api/reports", tags=["reports"], dependencies=[Depends(require_auth)])
 app.include_router(pdf_export.router, prefix="/api/reports", tags=["PDF Export"], dependencies=[Depends(require_auth)])
+app.include_router(cleaned_datasets.router, prefix="/api/cleaned-datasets", tags=["Cleaned Datasets"], dependencies=[Depends(require_auth)])
+app.include_router(gnn_records.router, prefix="/api/gnn-records", tags=["GNN Cleaned Records"], dependencies=[Depends(require_auth)])
+app.include_router(raw_files.router, prefix="/api/raw-files", tags=["Raw Files"], dependencies=[Depends(require_auth)])
+app.include_router(chatbot.router, prefix="/api/chatbot", tags=["AI Copilot RAG"], dependencies=[Depends(require_auth)])
 
 
 @app.get("/api/health")

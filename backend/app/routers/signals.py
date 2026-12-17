@@ -155,7 +155,7 @@ def recompute_signals(
     db: Session = Depends(get_sync_db),
 ):
     """Force-rebuild signal_cache dynamically for any quarter, year, or full corpus."""
-    qf = POOLED_FILTER if is_all_quarters(quarter) else quarter
+    qf = POOLED_FILTER if (quarter is None or is_all_quarters(quarter)) else quarter
     lock = _get_recompute_lock(qf)
     with lock:
         if qf == POOLED_FILTER:

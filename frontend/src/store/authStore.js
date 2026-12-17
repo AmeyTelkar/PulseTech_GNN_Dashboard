@@ -23,7 +23,10 @@ const useAuthStore = create((set, get) => ({
       set({ token: access_token, username: user, isAuthenticated: true, isLoading: false });
       return true;
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Login failed. Check credentials.';
+      const status = err.response?.status;
+      const msg = (!err.response || status >= 502)
+        ? 'Backend server unreachable. Verify the API is running on port 8000.'
+        : (err.response?.data?.detail || 'Login failed. Check credentials.');
       set({ loginError: msg, isLoading: false });
       return false;
     }

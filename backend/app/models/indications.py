@@ -10,5 +10,5 @@ class Indication(Base):
     caseid = Column(BigInteger, nullable=False)
     drug_seq = Column(Integer)
     indi_pt = Column(Text)
-    source_quarter = Column(String(6), nullable=False)
+    source_quarter = Column(String(20), nullable=False)
     is_superseded = Column(Boolean, server_default="false", nullable=False, default=False)

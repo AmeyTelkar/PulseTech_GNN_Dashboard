@@ -14,5 +14,5 @@ class Therapy(Base):
     duration_days = Column(Numeric)
     start_dt_partial = Column(Boolean, default=False)
     end_dt_partial = Column(Boolean, default=False)
-    source_quarter = Column(String(6), nullable=False)
+    source_quarter = Column(String(20), nullable=False)
     is_superseded = Column(Boolean, server_default="false", nullable=False, default=False)

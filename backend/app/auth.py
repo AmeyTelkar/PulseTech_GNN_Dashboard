@@ -8,9 +8,15 @@ import jwt
 import bcrypt
 import hashlib
 import logging
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from dotenv import load_dotenv
 from fastapi import HTTPException, Depends, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+_BACKEND_ENV = Path(__file__).resolve().parents[1] / ".env"
+if _BACKEND_ENV.exists():
+    load_dotenv(_BACKEND_ENV)
 
 logger = logging.getLogger("pulsetech.auth")
 

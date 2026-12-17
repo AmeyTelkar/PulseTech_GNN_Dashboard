@@ -21,6 +21,16 @@ __pycache__/
 node_modules/
 frontend/dist/
 .env
+*.env.local
+*.env.production
 !code/.env.example
 !backend/.env.example
 *.log
+
+# Raw FAERS data & generated caches (never commit)
+data/
+backend/data/
+backend/gnn/
+backend/rag_store/
+backend/report_cache_data/
+backend/reaction_cache_data/

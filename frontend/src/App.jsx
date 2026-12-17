@@ -11,6 +11,10 @@ import SignalDetection from './pages/SignalDetection';
 import GNNNetworkView from './pages/GNNNetworkView';
 import OutcomesSeverity from './pages/OutcomesSeverity';
 import ReportBuilder from './pages/ReportBuilder';
+import CleanedDatasets from './pages/CleanedDatasets';
+import GnnCleanedRecords from './pages/GnnCleanedRecords';
+import RawFiles from './pages/RawFiles';
+import PulseTechCopilot from './components/PulseTechCopilot';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuthStore();
@@ -34,14 +38,15 @@ function DashboardLayout({ children }) {
           </main>
           <div className="h-7 bg-surface-card/50 border-t border-surface-border flex items-center justify-between px-4">
             <p className="text-[10px] text-gray-500 tracking-wide select-none">
-              PulseTech FAERS Pediatric ADR Dashboard &middot; Indian Copyright Reg. SW-2026024546 (SW-26162/2026-CO) &middot; MIT Vishwaprayag University
+              &copy; 2026 PulseTech (ANC-031) &middot; Indian Copyright Reg. SW-2026024546 (SW-26162/2026-CO) &middot; MIT Vishwaprayag University
             </p>
             <p className="text-[10px] text-gray-600 tracking-wide select-none font-mono">
-              MIT (Code) &middot; CC BY 4.0 (Derived Data)
+              MIT (Code) &middot; CC BY 4.0 (Data) &middot; Verify: copyright.gov.in
             </p>
           </div>
         </div>
       </div>
+      <PulseTechCopilot />
     </div>
   );
 }
@@ -64,6 +69,9 @@ function App() {
         <Route path="/gnn" element={<ProtectedRoute><DashboardLayout><GNNNetworkView /></DashboardLayout></ProtectedRoute>} />
         <Route path="/outcomes" element={<ProtectedRoute><DashboardLayout><OutcomesSeverity /></DashboardLayout></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute><DashboardLayout><ReportBuilder /></DashboardLayout></ProtectedRoute>} />
+        <Route path="/cleaned-datasets" element={<ProtectedRoute><DashboardLayout><CleanedDatasets /></DashboardLayout></ProtectedRoute>} />
+        <Route path="/gnn-cleaned-records" element={<ProtectedRoute><DashboardLayout><GnnCleanedRecords /></DashboardLayout></ProtectedRoute>} />
+        <Route path="/raw-files" element={<ProtectedRoute><DashboardLayout><RawFiles /></DashboardLayout></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
 

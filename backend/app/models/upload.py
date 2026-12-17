@@ -8,7 +8,7 @@ class UploadSession(Base):
     __tablename__ = "upload_sessions"
 
     session_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    quarter = Column(String(6), nullable=False)
+    quarter = Column(String(30), nullable=False)
     year = Column(Integer, nullable=False)
     files_uploaded = Column(ARRAY(Text), nullable=False)
     status = Column(String(20), default="pending")

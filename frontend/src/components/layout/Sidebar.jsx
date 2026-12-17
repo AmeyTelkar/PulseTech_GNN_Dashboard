@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Upload, Users, Activity, BarChart3, Network, AlertTriangle, FileText, Zap, Info,
+  Upload, Users, Activity, BarChart3, Network, AlertTriangle, FileText, Database, GitBranch, FileSpreadsheet, Zap, Info,
 } from 'lucide-react';
 import useUploadStore from '../../store/uploadStore';
 
@@ -54,6 +54,27 @@ const navItems = [
     tooltip: {
       files: ['All tables'],
       desc: 'Compile charts, signals and insights into a professional PDF dossier for regulatory submission.',
+    }
+  },
+  {
+    path: '/cleaned-datasets', label: 'Cleaned Datasets', icon: Database, color: 'text-neon-cyan',
+    tooltip: {
+      files: ['DEMO', 'DRUG', 'REAC', 'OUTC', 'RPSR', 'THER', 'INDI'],
+      desc: 'Browse and export full zero-loss cleaned PostgreSQL quarter datasets in A3/A4 PDF, Excel (.xlsx), or UTF-8 CSV.',
+    }
+  },
+  {
+    path: '/gnn-cleaned-records', label: 'GNN Cleaned Records', icon: GitBranch, color: 'text-neon-purple',
+    tooltip: {
+      files: ['signal_cache', 'DRUG', 'DEMO', 'REAC'],
+      desc: 'Inspect and export quarter-wise GNN graph edges, PS/SS/C/I role counts, emerging drug hubs, and HANConv predictions in A3/A4 PDF.',
+    }
+  },
+  {
+    path: '/raw-files', label: 'Raw Files', icon: FileSpreadsheet, color: 'text-neon-cyan',
+    tooltip: {
+      files: ['DEMO', 'DRUG', 'REAC', 'OUTC', 'INDI', 'THER', 'RPSR'],
+      desc: 'Inspect all 7 original uncleaned FDA ASCII ($-delimited) files with zero columns reduced, view live inline A3 PDFs, compare against Cleaned Datasets, and export structured A3/A4 PDFs.',
     }
   },
 ];

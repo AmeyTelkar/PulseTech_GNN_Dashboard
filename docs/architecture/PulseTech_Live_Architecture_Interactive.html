@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PulseTech (ANC-031) Live Animated System Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #050914; color: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 14px; }
+  .controls { width: 100%; max-width: 1920px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 16px; }
+  .controls button { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; padding: 7px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 13px; }
+  .controls button.active { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 0 14px rgba(56,189,248,.5); }
+  #hud { font-size: 13px; color: #67e8f9; font-family: Consolas, monospace; }
+  .wrap { width: 100%; overflow: auto; display: flex; justify-content: center; }
+  .stage { position: relative; width: 1920px; height: 1358px; background: radial-gradient(circle at 50% 25%, #0c1733, #070b17); border: 1px solid #1e293b; border-radius: 14px; transform-origin: top center; }
+  svg.edges { position: absolute; inset: 0; width: 1920px; height: 1358px; pointer-events: none; }
+  .flow-edge { opacity: 0.25; transition: opacity .35s, filter .35s; }
+  .flow-edge.lit { opacity: 0.95; filter: drop-shadow(0 0 8px currentColor); }
+  .flow-pulse { opacity: 0; stroke-linecap: round; }
+  .flow-pulse.active { opacity: 0.95; animation: dash 1.1s linear infinite; filter: drop-shadow(0 0 6px #fff); }
+  @keyframes dash { to { stroke-dashoffset: -84; } }
+  .hdr { position: absolute; left: 22px; top: 16px; width: 1872px; height: 68px; background: #0d152a; border: 1.5px solid #2d4678; border-radius: 12px; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; }
+  .hdr h1 { font-size: 23px; color: #f8fafc; }
+  .hdr p { font-size: 13px; color: #22d3ee; margin-top: 2px; }
+  .node { position: absolute; background: rgba(15,23,42,.92); border: 2px solid color-mix(in srgb, var(--c) 35%, #1e293b); border-radius: 12px; overflow: hidden; transition: all .35s ease; cursor: pointer; opacity: 0.48; }
+  .node.done { opacity: 0.92; border-color: color-mix(in srgb, var(--c) 80%, #1e293b); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 22%, transparent); }
+  .node.active { opacity: 1; border-color: var(--c); box-shadow: 0 0 28px color-mix(in srgb, var(--c) 65%, transparent), inset 0 0 18px color-mix(in srgb, var(--c) 18%, transparent); transform: translateY(-1px); }
+  .nhdr { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: color-mix(in srgb, var(--c) 14%, #0f172a); border-bottom: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+  .badge { background: var(--c); color: #fff; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+  .ntitle { font-size: 14.5px; font-weight: 700; color: #f8fafc; }
+  .nsub { font-size: 11px; color: color-mix(in srgb, var(--c) 55%, #94a3b8); font-family: Consolas, monospace; }
+  .nbody { padding: 6px 12px; font-size: 11.7px; line-height: 1.45; color: #cbd5e1; }
+  .ln.B { color: var(--c); font-weight: 700; margin-top: 2px; }
+  .ln.M { color: #a5f3fc; font-family: Consolas, monospace; font-size: 11px; }
+  .sp { height: 6px; }
+  .ustrip { position: absolute; left: 280px; top: 1152px; width: 1614px; height: 128px; background: rgba(15,23,42,.92); border: 2px solid #4338ca; border-radius: 12px; padding: 10px 14px; opacity: 0.5; transition: all .35s; }
+  .ustrip.active { opacity: 1; border-color: #ec4899; box-shadow: 0 0 28px rgba(236,72,153,.55); }
+  .utitle { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #f8fafc; }
+  .ugrid { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; }
+  .ucard { background: #0d1428; border: 1.5px solid var(--tc); border-top: 3px solid var(--tc); border-radius: 8px; padding: 6px 6px; }
+  .ut { font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; }
+  .uj { font-size: 9px; font-family: Consolas, monospace; color: var(--tc); margin: 2px 0; white-space: nowrap; }
+  .ud { font-size: 9.2px; color: #cbd5e1; white-space: nowrap; }
+  .ftr { position: absolute; left: 22px; top: 1296px; width: 1872px; height: 42px; background: #0b1223; border: 1px solid #233458; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 12px; color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="controls">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="btnPlay" class="active">Pause Flow</button>
+      <button id="btnAll">Show All Active</button>
+      <button id="btnReset">Restart Step 0</button>
+    </div>
+    <div id="hud">Initializing PulseTech execution sequence...</div>
+  </div>
+  <div class="wrap">
+    <div class="stage" id="stage">
+      <svg class="edges" viewBox="0 0 1920 1358"><defs><marker id="arr-0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6" /></marker><marker id="arr-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" /></marker><marker id="arr-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" /></marker><marker id="arr-3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" /></marker><marker id="arr-4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7" /></marker><marker id="arr-5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" /></marker><marker id="arr-6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" /></marker><marker id="arr-7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" /></marker><marker id="arr-8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7" /></marker><marker id="arr-9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6" /></marker><marker id="arr-10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#ec4899" /></marker></defs><polyline id="E0_1" class="flow-edge stage-edge-1" data-stage="1" points="248,175 280,175" stroke="#3b82f6" fill="none" stroke-width="3" marker-end="url(#arr-1)" /><polyline class="flow-pulse stage-pulse-1" data-stage="1" points="248,175 280,175" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E1_2" class="flow-edge stage-edge-2" data-stage="2" points="902,175 946,175" stroke="#22d3ee" fill="none" stroke-width="3" marker-end="url(#arr-2)" /><polyline class="flow-pulse stage-pulse-2" data-stage="2" points="902,175 946,175" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E2_3" class="flow-edge stage-edge-3" data-stage="3" points="1150,250 1150,272 780,272 780,294" stroke="#10b981" fill="none" stroke-width="3" marker-end="url(#arr-3)" /><polyline class="flow-pulse stage-pulse-3" data-stage="3" points="1150,250 1150,272 780,272 780,294" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E3_4" class="flow-edge stage-edge-4" data-stage="4" points="1306,385 1348,385" stroke="#a855f7" fill="none" stroke-width="3" marker-end="url(#arr-4)" /><polyline class="flow-pulse stage-pulse-4" data-stage="4" points="1306,385 1348,385" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E3_5" class="flow-edge stage-edge-5" data-stage="5" points="520,476 520,520" stroke="#22d3ee" fill="none" stroke-width="3" marker-end="url(#arr-5)" /><polyline class="flow-pulse stage-pulse-5" data-stage="5" points="520,476 520,520" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E4_5" class="flow-edge stage-edge-5" data-stage="5" points="1550,476 1550,498 640,498 640,520" stroke="#a855f7" fill="none" stroke-width="3" marker-end="url(#arr-5)" /><polyline class="flow-pulse stage-pulse-5" data-stage="5" points="1550,476 1550,498 640,498 640,520" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E5_6" class="flow-edge stage-edge-6" data-stage="6" points="780,603 818,603" stroke="#f59e0b" fill="none" stroke-width="3" marker-end="url(#arr-6)" /><polyline class="flow-pulse stage-pulse-6" data-stage="6" points="780,603 818,603" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E6_7" class="flow-edge stage-edge-7" data-stage="7" points="1020,686 1020,708 640,708 640,730" stroke="#10b981" fill="none" stroke-width="3" marker-end="url(#arr-7)" /><polyline class="flow-pulse stage-pulse-7" data-stage="7" points="1020,686 1020,708 640,708 640,730" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E6_8" class="flow-edge stage-edge-8" data-stage="8" points="1480,686 1480,730" stroke="#10b981" fill="none" stroke-width="3" marker-end="url(#arr-8)" /><polyline class="flow-pulse stage-pulse-8" data-stage="8" points="1480,686 1480,730" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E7_8" class="flow-edge stage-edge-8" data-stage="8" points="1024,820 1068,820" stroke="#f59e0b" fill="none" stroke-width="3" marker-end="url(#arr-8)" /><polyline class="flow-pulse stage-pulse-8" data-stage="8" points="1024,820 1068,820" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E6_9" class="flow-edge stage-edge-9" data-stage="9" points="1046,686 1046,954" stroke="#10b981" fill="none" stroke-width="3" marker-end="url(#arr-9)" /><polyline class="flow-pulse stage-pulse-9" data-stage="9" points="1046,686 1046,954" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E7_9" class="flow-edge stage-edge-9" data-stage="9" points="640,910 640,954" stroke="#f59e0b" fill="none" stroke-width="3" marker-end="url(#arr-9)" /><polyline class="flow-pulse stage-pulse-9" data-stage="9" points="640,910 640,954" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E8_9" class="flow-edge stage-edge-9" data-stage="9" points="1240,910 1240,932 960,932 960,954" stroke="#a855f7" fill="none" stroke-width="3" marker-end="url(#arr-9)" /><polyline class="flow-pulse stage-pulse-9" data-stage="9" points="1240,910 1240,932 960,932 960,954" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E9_10" class="flow-edge stage-edge-10" data-stage="10" points="1144,1034 1190,1034" stroke="#3b82f6" fill="none" stroke-width="3" marker-end="url(#arr-10)" /><polyline class="flow-pulse stage-pulse-10" data-stage="10" points="1144,1034 1190,1034" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E8_10" class="flow-edge stage-edge-10" data-stage="10" points="1540,910 1540,954" stroke="#a855f7" fill="none" stroke-width="3" marker-end="url(#arr-10)" /><polyline class="flow-pulse stage-pulse-10" data-stage="10" points="1540,910 1540,954" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E10_UI" class="flow-edge stage-edge-10" data-stage="10" points="1540,1114 1540,1133 1087,1133 1087,1152" stroke="#ec4899" fill="none" stroke-width="3" marker-end="url(#arr-10)" /><polyline class="flow-pulse stage-pulse-10" data-stage="10" points="1540,1114 1540,1133 1087,1133 1087,1152" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /><polyline id="E0_UI" class="flow-edge stage-edge-10" data-stage="10" points="248,1216 280,1216" stroke="#3b82f6" fill="none" stroke-width="3" marker-end="url(#arr-10)" /><polyline class="flow-pulse stage-pulse-10" data-stage="10" points="248,1216 280,1216" stroke="#ffffff" fill="none" stroke-width="3.5" stroke-dasharray="14 28" /></svg>
+      <div class="hdr">
+        <div>
+          <h1>PulseTech (ANC-031) — Complete FAERS Pediatric Pharmacovigilance & GNN System Architecture</h1>
+          <p>Top-to-Bottom Execution Flow (Stages 01 → 10) · 20 Quarters · 3,420,201 Active Patients · 13 Routers · 10 Tabs + Copilot · Reg. SW-2026024546</p>
+        </div>
+        <div id="stepBadge" style="background:#0f766e;border:1.5px solid #10b981;padding:7px 14px;border-radius:8px;font-weight:700;font-size:13px;">STAGE 00/10</div>
+      </div>
+      
+        <div class="node" id="node-0" data-stage="0"
+             style="left:22px;top:100px;width:226px;height:1180px;--c:#3b82f6;">
+          <div class="nhdr">
+            <span class="badge">SECURITY</span>
+            <div class="ntitles">
+              <div class="ntitle">Security & Auth Perimeter</div>
+              <div class="nsub">security.py · auth.py · main.py · client.js</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln B">BACKEND MIDDLEWARE</div><div class="ln M">app/auth.py · security.py</div><div class="ln T">• JWT HS256 + bcrypt (/api/auth)</div><div class="ln T">• IP + SHA-256 Fingerprint</div><div class="ln T">• Rate Limit: 100 req/min/IP</div><div class="ln T">• IP Whitelist Middleware</div><div class="ln T">• Audit Log (security_audit.log)</div><div class="ln T">• License Check Middleware</div><div class="ln T">• Startup SHA-256 Integrity</div><div class="ln T">  verify_integrity() Gate</div><div class="ln T">• Strict CSP, X-Frame, CORS</div><div class="sp"></div><div class="ln B">FRONTEND GUARD LAYER</div><div class="ln M">authStore.js · client.js</div><div class="ln T">• ProtectedRoute + LoginPage</div><div class="ln T">• LicenseLockScreen.jsx</div><div class="ln T">• <1ms Tab Cache (cachedGet)</div><div class="ln T">• Auto Bust Cache on Upload</div><div class="sp"></div><div class="ln B">GOVERNANCE & COPYRIGHT</div><div class="ln T">• Reg. SW-2026024546</div><div class="ln T">• Diary: SW-26162/2026-CO</div><div class="ln T">• PulseTech (ANC-031)</div><div class="ln T">• MIT Vishwaprayag Univ.</div></div>
+        </div>
+        <div class="node" id="node-1" data-stage="1"
+             style="left:280px;top:100px;width:622px;height:150px;--c:#22d3ee;">
+          <div class="nhdr">
+            <span class="badge">STEP 01</span>
+            <div class="ntitles">
+              <div class="ntitle">Raw 7 FDA FAERS Files & Upload Hub</div>
+              <div class="nsub">UploadHub.jsx · uploadStore.js · routers/upload.py</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• Input: 7 FDA $-delimited ASCII Files (DEMO, DRUG, REAC, OUTC, RPSR, THER, INDI)</div><div class="ln T">• Corpus: 140 Raw .txt Files · 121,900,413 Raw Rows · 66 FDA Fields (2021Q1–2025Q4)</div><div class="ln M">• Upload: POST /api/upload/ingest -> task_id + save_uploaded_raw_quarter_files() (2026+)</div></div>
+        </div>
+        <div class="node" id="node-2" data-stage="2"
+             style="left:946px;top:100px;width:948px;height:150px;--c:#10b981;">
+          <div class="nhdr">
+            <span class="badge">STEP 02</span>
+            <div class="ntitles">
+              <div class="ntitle">Parallel Parser & Strict 6-Rule FDA Validator</div>
+              <div class="nsub">pipeline/validator.py · orchestrator._parse_single_file()</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• Parallel Read: PyArrow CSV engine (sep='$') + ThreadPoolExecutor(max_workers=4)</div><div class="ln T">• Rules 1–3: Raw '$' header integrity, detect_file_type(), reject duplicate FDA table types</div><div class="ln T">• Rules 4–6: Non-empty rows, numeric primaryid/caseid, FDA codes (age_cod/sex/role/outc) & linkage</div></div>
+        </div>
+        <div class="node" id="node-3" data-stage="3"
+             style="left:280px;top:294px;width:1026px;height:182px;--c:#22d3ee;">
+          <div class="nhdr">
+            <span class="badge">STEP 03</span>
+            <div class="ntitles">
+              <div class="ntitle">13-Step Cleaning & Pediatric Standardization Pipeline</div>
+              <div class="nsub">pipeline/orchestrator.py · deduplicator · age_normalizer · pediatric_filter · date_handler · outcome_scorer</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• Step 1 (Columns): Drop 18 sparse cols (-9 DEMO, -8 DRUG, -1 REAC -> 48 kept raw fields); prod_ai fallback</div><div class="ln T">• Step 2 (Dedup): deduplicator.py keeps max(caseversion), tie-break i_f_code='F' -> fda_dt -> primaryid</div><div class="ln T">• Steps 3–5 (Cohort & Weight): age_normalizer.py (age_years + midpoint fallback), ICH E11 bands, LBS->KG</div><div class="ln T">• Steps 6–8 (Filter & Dates): pediatric_filter.py (<18yr + UNK), date_handler.py, filter child tables by primaryid</div><div class="ln T">• Steps 9, 11–13 (Drug/Outc/Tag): val_vbm!='2', drop role_cod='DN', normalize_route(), dechal, outcome_scorer, source_quarter</div></div>
+        </div>
+        <div class="node" id="node-4" data-stage="4"
+             style="left:1348px;top:294px;width:546px;height:182px;--c:#a855f7;">
+          <div class="nhdr">
+            <span class="badge">STEP 04</span>
+            <div class="ntitles">
+              <div class="ntitle">Drug Normalization Engine (Pipeline Step 10)</div>
+              <div class="nsub">pipeline/drug_normalizer.py -> RxNav API + RapidFuzz</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• Step 10a: Lookup existing drug_norm_cache first</div><div class="ln M">• Step 10b: rxnorm_lookup() -> rxnav.nlm.nih.gov/REST</div><div class="ln T">  (/rxcui.json & /property.json, Semaphore(10))</div><div class="ln T">• Step 10c: RapidFuzz token_sort_ratio (>= 85% match)</div><div class="ln T">• Output: Official canonical drugname_normalized + rxcui</div></div>
+        </div>
+        <div class="node" id="node-5" data-stage="5"
+             style="left:280px;top:520px;width:500px;height:166px;--c:#f59e0b;">
+          <div class="nhdr">
+            <span class="badge">STEP 05</span>
+            <div class="ntitles">
+              <div class="ntitle">Human Quality Review & Approval Gate</div>
+              <div class="nsub">UploadHub.jsx Preview -> POST /api/upload/approve/{task_id}</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• Inspects Dedup, Pediatric %, Null Rates, RxNorm Sample, Top ADRs</div><div class="ln T">• Admin clicks Approve (or Reject) before any DB write occurs</div><div class="ln T">• Dedups existing primaryids & writes CHUNK=5000 multi-row batches</div><div class="ln T">• Runs run_cross_quarter_dedup() marking superseded is_superseded=TRUE</div></div>
+        </div>
+        <div class="node" id="node-6" data-stage="6"
+             style="left:818px;top:520px;width:1076px;height:166px;--c:#10b981;">
+          <div class="nhdr">
+            <span class="badge">STEP 06</span>
+            <div class="ntitles">
+              <div class="ntitle">PostgreSQL (faers_pediatric) — 13 Tables, Indexes & Stored Proc</div>
+              <div class="nsub">backend/app/db_init.py · database.py · models/*.py · stored_proc.sql</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• 7 Cleaned FAERS Tables (76 Schema Cols): demographics(21), drugs(17), reactions(7), outcomes(7), indications(7), therapy(11), report_sources(6)</div><div class="ln T">• 6 System/Analytics/Cache Tables: upload_sessions, loaded_quarters, drug_norm_cache, signal_cache, gnn_checkpoints, api_response_cache</div><div class="ln T">• Partial Active Indexes & Proc: 7 idx_*_q_act_* (WHERE is_superseded=FALSE) + compute_faers_report() PL/pgSQL proc</div><div class="ln T">• Live 20Q Corpus: 3,420,201 Active Patients (454,897 sup.) · 38,120,470 Active Rows / 7 Tables (46,906,237 PG total)</div></div>
+        </div>
+        <div class="node" id="node-7" data-stage="7"
+             style="left:280px;top:730px;width:744px;height:180px;--c:#f59e0b;">
+          <div class="nhdr">
+            <span class="badge">STEP 07</span>
+            <div class="ntitles">
+              <div class="ntitle">4-Metric Disproportionality Signal Engine</div>
+              <div class="nsub">analytics/signal_engine.py · prr.py · ror.py · ic.py · ebgm.py</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• Builds vectorized 2x2 contingency tables (role_cod='PS', n11 >= 3) per ICH E11 band</div><div class="ln T">• Frequentist Gates: prr.py (PRR >= 2 & Yates chi2 >= 4) | ror.py (ROR >= 2 & CI_lower > 1)</div><div class="ln T">• Bayesian Gates: ic.py (BCPNN IC025 > 0) | ebgm.py (DuMouchel MGPS prior fit, EB05 > 2)</div><div class="ln T">• Stores quarter_filter & pooled 'ALL' metrics -> signal_cache (marks Red Signal Edges vs Normal)</div></div>
+        </div>
+        <div class="node" id="node-8" data-stage="8"
+             style="left:1068px;top:730px;width:826px;height:180px;--c:#a855f7;">
+          <div class="nhdr">
+            <span class="badge">STEP 08</span>
+            <div class="ntitles">
+              <div class="ntitle">PyTorch Geometric HeteroData & PediatricADRHAN GNN</div>
+              <div class="nsub">gnn/graph_builder.py · model.py · trainer.py · predictor.py · ablation.py</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• graph_builder.py: HeteroData nodes [drug, adr, cohort]; weighted edges ln(1+n11) + rev_reported_with</div><div class="ln T">• model.py (PediatricADRHAN): 2-layer HANConv (4 attention heads + ELU) + dot-product link decoder</div><div class="ln T">• trainer.py & ablation.py: RandomLinkSplit (80/10/10), Adam + BCEWithLogits, tracks test_auc</div><div class="ln T">• predictor.py: decode_all() sigmoid(drug_emb @ adr_emb.T) ranks top-K unreported (n11=0) ADRs</div></div>
+        </div>
+        <div class="node" id="node-9" data-stage="9"
+             style="left:280px;top:954px;width:864px;height:160px;--c:#3b82f6;">
+          <div class="nhdr">
+            <span class="badge">STEP 09</span>
+            <div class="ntitles">
+              <div class="ntitle">Optimizers, Dual Exporters & Multimodal RAG Copilot</div>
+              <div class="nsub">core/{warmer, raw_files, cleaned_dataset, gnn_records}_exporter.py · rag/{agent, vision_ocr, llm_providers}.py</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln T">• warmer.py & cache.py + cleaned_dataset_exporter.py: ANY(:pids) CTEs (~17.5s -> ~0.3s), 27 cols, PDF/ZIP/XLSX</div><div class="ln T">• raw_files_exporter.py: 50-line O(1) .off byte-offset index + 7-table Raw vs Clean PG A3/A4 PDFs (ALL/YYYY/Q)</div><div class="ln T">• gnn_records_exporter.py: Exports HeteroData signal edges, PS/SS/C/I roles, +50% QoQ hubs & live HANConv</div><div class="ln T">• app/rag/: 29-chunk E: BM25 KB + PG tools + Windows.Media.Ocr & Groq/Gemini Vision (no Ollama) + UI Agent</div></div>
+        </div>
+        <div class="node" id="node-10" data-stage="10"
+             style="left:1190px;top:954px;width:704px;height:160px;--c:#ec4899;">
+          <div class="nhdr">
+            <span class="badge">STEP 10</span>
+            <div class="ntitles">
+              <div class="ntitle">FastAPI (13 Routers) -> React 10 Tabs & AI Copilot</div>
+              <div class="nsub">backend/app/routers/*.py -> frontend/src/{pages, components}/*.jsx</div>
+            </div>
+          </div>
+          <div class="nbody"><div class="ln M">• API: /api/{auth, upload, demographics, reactions, signals, outcomes}</div><div class="ln M">       /api/{gnn, reports, cleaned-datasets, gnn-records, raw-files, chatbot}</div><div class="ln T">• UI Shell: App.jsx + Sidebar.jsx (10 Tabs) + TopBar.jsx (Dynamic Yr/Qtr)</div><div class="ln T">• Copilot & Exports: Draggable PulseTechCopilot.jsx (Img/PDF) + A3/A4/XLSX</div></div>
+        </div>
+      <div class="ustrip" id="ustrip">
+        <div class="utitle">REACT 18 DASHBOARD — 10 PROTECTED ANALYTICAL TABS & MULTIMODAL AI COPILOT (frontend/src/pages/ & components/)</div>
+        <div class="ugrid"><div class="ucard" style="--tc:#22d3ee"><div class="ut">1. Upload Hub</div><div class="uj">UploadHub.jsx</div><div class="ud">7-file gate & 2026+</div></div><div class="ucard" style="--tc:#3b82f6"><div class="ut">2. Demographics</div><div class="uj">Demographics.jsx</div><div class="ud">ICH E11 & Countries</div></div><div class="ucard" style="--tc:#ec4899"><div class="ut">3. ADR Analysis</div><div class="uj">ADRAnalysis.jsx</div><div class="ud">SOC Heatmap & PTs</div></div><div class="ucard" style="--tc:#f59e0b"><div class="ut">4. Signal Detection</div><div class="uj">SignalDetection.jsx</div><div class="ud">PRR/ROR/IC/EBGM</div></div><div class="ucard" style="--tc:#a855f7"><div class="ut">5. GNN Network</div><div class="uj">GNNNetworkView.jsx</div><div class="ud">Sigma WebGL Graph</div></div><div class="ucard" style="--tc:#f43f5e"><div class="ut">6. Outcomes</div><div class="uj">OutcomesSeverity.jsx</div><div class="ud">Severity & Trends</div></div><div class="ucard" style="--tc:#10b981"><div class="ut">7. Report Builder</div><div class="uj">ReportBuilder.jsx</div><div class="ud">A4 Regulatory PDF</div></div><div class="ucard" style="--tc:#22d3ee"><div class="ut">8. Cleaned Data</div><div class="uj">CleanedDatasets.jsx</div><div class="ud">27-Col A3/A4/XLSX</div></div><div class="ucard" style="--tc:#a855f7"><div class="ut">9. GNN Records</div><div class="uj">GnnCleanedRecords.jsx</div><div class="ud">Edges/QoQ/HANConv</div></div><div class="ucard" style="--tc:#3b82f6"><div class="ut">10. Raw Files</div><div class="uj">RawFiles.jsx</div><div class="ud">7 Raw & Clean A3 PDF</div></div><div class="ucard" style="--tc:#10b981"><div class="ut">AI Copilot (RAG)</div><div class="uj">PulseTechCopilot.jsx</div><div class="ud">Img/PDF OCR + Agent</div></div></div>
+      </div>
+      <div class="ftr">
+        <span>© 2026 PulseTech (ANC-031) · Indian Copyright Reg. SW-2026024546 · MIT Vishwaprayag University</span>
+        <span>Click any stage box to inspect that stage directly</span>
+      </div>
+    </div>
+  </div>
+<script>
+const MSGS = ["[00/10] ACTIVE: Security Perimeter — Verifying SHA-256 file integrity, JWT HS256, IP binding & license check...","[01/10] INGESTING: UploadHub.jsx uploads 7 raw FDA $-delimited files (66 raw cols) & archives 2026+ raw quarters...","[02/10] VALIDATING: validator.py enforces strict 6-rule FDA delimiter, schema, domain & primaryid linkage...","[03/10] CLEANING: orchestrator.py executes 13 steps — deduplicates cases, normalizes ages/weights & filters pediatric rows...","[04/10] NORMALIZING DRUGS: drug_normalizer.py queries NLM RxNorm API + RapidFuzz (>=85%) to assign canonical RxCUIs...","[05/10] APPROVING: Admin reviews preview & approves batch -> atomic PostgreSQL insert + cross-quarter deduplication...","[06/10] STORING IN POSTGRESQL: Persisting 38,120,470 active rows across 7 tables (76 cols) + 6 analytics tables...","[07/10] SIGNAL DETECTION: signal_engine.py computes vectorized PRR, ROR, IC025 & DuMouchel MGPS EBGM/EB05 -> signal_cache...","[08/10] GNN MODELING: PediatricADRHAN (2-layer HANConv) encodes HeteroData graph & predicts unreported n11=0 ADR links...","[09/10] OPTIMIZING, EXPORTING & RAG: 0.3s ANY(:pids) CTEs + O(1) Raw/PG A3 PDFs + Windows OCR/Groq/Gemini RAG...","[10/10] SERVING ANALYTICS: 13 FastAPI routers power all 10 React tabs, Sigma.js GNN graph & Multimodal AI Copilot!"];
+let cur = 0, playing = true;
+function fit() {
+  const s = Math.min(1, (window.innerWidth - 36) / 1920);
+  document.getElementById('stage').style.transform = `scale(${s})`;
+  document.getElementById('stage').style.marginBottom = `${(s - 1) * 1358}px`;
+}
+window.addEventListener('resize', fit); fit();
+
+function renderStage(s) {
+  cur = s;
+  document.getElementById('hud').textContent = MSGS[s] || MSGS[10];
+  document.getElementById('stepBadge').textContent = `STAGE ${String(s).padStart(2,'0')}/10`;
+  document.querySelectorAll('.node').forEach(el => {
+    const k = Number(el.dataset.stage);
+    el.classList.toggle('done', k < s);
+    el.classList.toggle('active', k === s);
+  });
+  document.getElementById('ustrip').classList.toggle('active', s >= 10);
+  document.querySelectorAll('.flow-edge').forEach(el => {
+    const k = Number(el.dataset.stage);
+    el.classList.toggle('lit', k <= s);
+  });
+  document.querySelectorAll('.flow-pulse').forEach(el => {
+    const k = Number(el.dataset.stage);
+    el.classList.toggle('active', k === s);
+  });
+}
+setInterval(() => { if (playing) renderStage((cur + 1) % 11); }, 2400);
+document.getElementById('btnPlay').onclick = (e) => { playing = !playing; e.target.textContent = playing ? 'Pause Flow' : 'Play Flow'; e.target.classList.toggle('active', playing); };
+document.getElementById('btnAll').onclick = () => { playing = false; document.getElementById('btnPlay').textContent = 'Play Flow'; document.getElementById('btnPlay').classList.remove('active'); document.querySelectorAll('.node,.ustrip').forEach(e=>e.classList.add('active')); document.querySelectorAll('.flow-edge').forEach(e=>e.classList.add('lit')); document.querySelectorAll('.flow-pulse').forEach(e=>e.classList.add('active')); document.getElementById('hud').textContent = 'ALL 10 STAGES ACTIVE'; };
+document.getElementById('btnReset').onclick = () => renderStage(0);
+document.querySelectorAll('.node').forEach(el => el.onclick = () => { playing = false; renderStage(Number(el.dataset.stage)); });
+renderStage(0);
+</script>
+</body>
+</html>
