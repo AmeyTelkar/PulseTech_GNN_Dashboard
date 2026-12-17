@@ -47,57 +47,150 @@ Disproportionality signals are hypothesis-generating reporting associations, not
 
 ## Repository Structure
 
-```
+```text
 .
-├── backend/                       # FastAPI web API (13 routers), SQLAlchemy models, Alembic migrations,
-│   │                              #   6-rule validator, 13-step pipeline, signal engine, GNN modules,
-│   │                              #   dual A3/A4/XLSX exporters & Multimodal Agentic RAG engine
-│   ├── app/core/                  # warmer, cache, cleaned_dataset_exporter, gnn_records_exporter, raw_files_exporter
-│   ├── app/rag/                   # Multimodal RAG: agent, db_tools, knowledge_base, llm_providers, vision_ocr
-│   ├── app/routers/               # 13 FastAPI routers (/api/{auth, upload, demographics, signals, reactions,
-│   │                              #   outcomes, gnn, reports, cleaned-datasets, gnn-records, raw-files, chatbot})
-│   ├── app/db_init.py             # Creates schema, metadata checks & 7 partial active B-tree indexes
-│   ├── setup_db.py                # Same, for a manual (non-Docker) setup
-│   ├── .env.example               # Settings template (no real values or secrets)
-│   └── requirements.txt           # Pinned Python 3.11 dependencies of the web API
-├── frontend/                      # React 18 user interface (10 tabs + PulseTechCopilot.jsx); served by nginx
+├── backend/                               # FastAPI Web API (13 routers), ETL, Signal Engine & GNN
+│   ├── app/
+│   │   ├── analytics/                     # Four-metric disproportionality engine
+│   │   │   ├── ebgm.py                    # DuMouchel MGPS EBGM / EB05 prior fit
+│   │   │   ├── ic.py                      # WHO-UMC BCPNN IC & IC025 lower bound
+│   │   │   ├── prr.py                     # PRR, 95% CI & Yates chi-squared
+│   │   │   ├── ror.py                     # Reporting Odds Ratio & 95% CI
+│   │   │   └── signal_engine.py           # Vectorized 2x2 tables & strict flagging
+│   │   ├── core/                          # Caching, warmup & zero-loss A3/A4/XLSX exporters
+│   │   │   ├── cache.py                   # JSONB api_response_cache manager
+│   │   │   ├── cleaned_dataset_exporter.py # 27-col keyset (~0.3s) PDF/ZIP/XLSX/CSV exporter
+│   │   │   ├── gnn_records_exporter.py    # HeteroData edges, PS/SS/C/I roles & HANConv exporter
+│   │   │   ├── raw_files_exporter.py      # O(1) 50-line .off indexer & 7-table Raw/PG PDF exporter
+│   │   │   └── warmer.py                  # Startup & post-upload endpoint cache warmer
+│   │   ├── gnn/                           # Heterogeneous Graph Attention Network (PyTorch Geometric)
+│   │   │   ├── ablation.py                # Component ablation experiments
+│   │   │   ├── graph_builder.py           # Drug-ADR-Cohort HeteroData builder
+│   │   │   ├── model.py                   # PediatricADRHAN (2-layer HANConv, 4 heads)
+│   │   │   ├── predictor.py               # Unreported link (n11=0) scorer & ranker
+│   │   │   └── trainer.py                 # RandomLinkSplit (80/10/10) trainer
+│   │   ├── models/                        # SQLAlchemy ORM models (13 PostgreSQL tables)
+│   │   │   ├── demographics.py            # Patient demographics & ICH E11 age_group
+│   │   │   ├── drugs.py                   # Medications, RxCUI & PS/SS/C/I role codes
+│   │   │   ├── indications.py             # Drug prescribing indications
+│   │   │   ├── outcomes.py                # Clinical outcomes & ordinal severity scores
+│   │   │   ├── reactions.py               # MedDRA adverse reaction Preferred Terms
+│   │   │   ├── report_sources.py          # Reporter source codes (HP, MD, CN, CSM, etc.)
+│   │   │   ├── signal_cache.py            # SignalCache, GnnCheckpoint & ApiResponseCache
+│   │   │   ├── therapy.py                 # Drug therapy start/end dates & duration
+│   │   │   └── upload.py                  # UploadSession & LoadedQuarter tracking
+│   │   ├── pipeline/                      # 13-step ingestion pipeline & strict validator
+│   │   │   ├── age_normalizer.py          # Steps 3-5: age units, ICH E11 bands & kg weight
+│   │   │   ├── date_handler.py            # Step 7: partial FAERS ISO-8601 date parser
+│   │   │   ├── deduplicator.py            # Steps 2/9/13: caseversion & cross-quarter dedup
+│   │   │   ├── drug_normalizer.py         # Step 10: NLM RxNorm REST API + RapidFuzz (>=85%)
+│   │   │   ├── orchestrator.py            # Steps 0-13 coordinator & PyArrow parallel loader
+│   │   │   ├── outcome_scorer.py          # Step 11: ordinal severity DE=7 .. OT=1
+│   │   │   ├── pediatric_filter.py        # Step 6: pediatric (<18y) + NULL/UNK retention
+│   │   │   └── validator.py               # Strict 6-rule FDA delimiter, schema & linkage gate
+│   │   ├── rag/                           # Multimodal Agentic RAG Copilot backend
+│   │   │   ├── agent.py                   # Domain guardrail, intent parser & UI action planner
+│   │   │   ├── db_tools.py                # Live PostgreSQL lineage & signal query tools
+│   │   │   ├── knowledge_base.py          # BM25 knowledge store & PyMuPDF session PDF parser
+│   │   │   ├── llm_providers.py           # Zero-cost dual Groq / Gemini REST adapter
+│   │   │   └── vision_ocr.py              # Image preprocessing & Windows.Media.Ocr extractor
+│   │   ├── routers/                       # 13 FastAPI API routers (/api/*)
+│   │   │   ├── auth_router.py             # /api/auth JWT login
+│   │   │   ├── chatbot.py                 # /api/chatbot multimodal RAG Q&A & PDF inspect
+│   │   │   ├── cleaned_datasets.py        # /api/cleaned-datasets 27-col records & exports
+│   │   │   ├── demographics.py            # /api/demographics ICH E11, sex & country breakdowns
+│   │   │   ├── gnn.py                     # /api/gnn network nodes, training & predictions
+│   │   │   ├── gnn_records.py             # /api/gnn-records edges, QoQ hubs & A3/XLSX exports
+│   │   │   ├── outcomes.py                # /api/outcomes severity distributions & top drugs
+│   │   │   ├── pdf_export.py              # /api/reports PDF dossier builder
+│   │   │   ├── raw_files.py               # /api/raw-files uncleaned ASCII vs PG A3 PDFs
+│   │   │   ├── reactions.py               # /api/reactions top PTs & age-band heatmap
+│   │   │   ├── reports.py                 # /api/reports executive summary queries
+│   │   │   ├── signals.py                 # /api/signals disproportionality table & recompute
+│   │   │   ├── upload.py                  # /api/upload 7-file ingest, preview & approve gate
+│   │   │   └── utils.py                   # Dynamic quarter-scope helpers
+│   │   ├── auth.py                        # JWT HS256, bcrypt, IP binding & fingerprinting
+│   │   ├── config.py                      # Environment-driven Settings & RAG config
+│   │   ├── database.py                    # Async (asyncpg) & sync (psycopg2) SQLAlchemy engines
+│   │   ├── db_init.py                     # Idempotent DDL, metadata check & 7 partial indexes
+│   │   ├── main.py                        # FastAPI entrypoint, CORS, security & copyright headers
+│   │   └── security.py                    # Rate limiting (100 req/min/IP), IP allowlist & audit log
+│   ├── alembic/                           # Database migrations (001..003 multi-quarter)
+│   ├── alembic.ini
+│   ├── celery_worker.py                   # Background Celery ingestion worker
+│   ├── Dockerfile                         # Python 3.11 FastAPI container image
+│   ├── requirements.txt                   # Pinned Python dependencies (incl. pyarrow, PyMuPDF)
+│   ├── setup_db.py                        # Standalone PostgreSQL schema & stored-proc initializer
+│   ├── stored_proc.sql                    # compute_faers_report() PL/pgSQL aggregation proc
+│   └── .env.example                       # Environment variable template (zero secrets)
+├── frontend/                              # React 18 + Vite + TailwindCSS UI (served via nginx)
+│   ├── public/
+│   │   └── pulsetech-logo.png
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── client.js                  # Axios client with <1ms cachedGet & auth interceptors
+│   │   ├── components/
+│   │   │   ├── layout/
+│   │   │   │   ├── Sidebar.jsx            # 10-tab navigation sidebar with file/role tooltips
+│   │   │   │   └── TopBar.jsx             # Global Year / Quarter selector & search bar
+│   │   │   ├── DrugAdrNetworkSigma.jsx    # Sigma.js WebGL interactive GNN graph renderer
+│   │   │   ├── NodeDiamondProgram.js      # Custom WebGL diamond node shader for ADR hubs
+│   │   │   └── PulseTechCopilot.jsx       # Draggable multimodal RAG chatbot & UI Action Agent
+│   │   ├── pages/                         # Protected application views (Login + Tabs 1-10)
+│   │   │   ├── LoginPage.jsx              # Authenticated entry screen with copyright notice
+│   │   │   ├── UploadHub.jsx              # Tab 1: 7-file FAERS ingest, preview & approve gate
+│   │   │   ├── Demographics.jsx           # Tab 2: ICH E11 cohorts, age-sex pyramid & countries
+│   │   │   ├── ADRAnalysis.jsx            # Tab 3: MedDRA PTs, SOC heatmap & PS co-occurrences
+│   │   │   ├── SignalDetection.jsx        # Tab 4: PRR, ROR, IC025, EBGM disproportionality table
+│   │   │   ├── GNNNetworkView.jsx         # Tab 5: PediatricADRHAN WebGL network & predictions
+│   │   │   ├── OutcomesSeverity.jsx       # Tab 6: 7-tier severity breakdown & quarterly trends
+│   │   │   ├── ReportBuilder.jsx          # Tab 7: Multi-page regulatory A4 PDF compiler
+│   │   │   ├── CleanedDatasets.jsx        # Tab 8: Sub-second (~0.3s) 27-col A3/A4/XLSX/CSV view
+│   │   │   ├── GnnCleanedRecords.jsx      # Tab 9: GNN edges, PS/SS/C/I roles, +50% QoQ & PDFs
+│   │   │   └── RawFiles.jsx               # Tab 10: 7 raw ASCII files vs clean PG cards & A3 PDFs
+│   │   ├── store/
+│   │   │   ├── authStore.js               # Zustand JWT auth state & error handling
+│   │   │   └── uploadStore.js             # Global quarter catalog, year filter & refresh state
+│   │   ├── App.jsx                        # Protected routes (10 tabs), Copilot & SW-2026024546 footer
+│   │   ├── index.css                      # Tailwind & dark pharmacovigilance theme styles
+│   │   └── main.jsx                       # React 18 DOM mount
+│   ├── Dockerfile                         # Multi-stage Node 20 build -> nginx:alpine
+│   ├── index.html
+│   ├── nginx.conf                         # Reverse-proxies /api/ to backend:8000
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   └── vite.config.js
 ├── docs/
-│   └── architecture/              # 300-DPI A3 PNG blueprint, Vector A3 Print PDF & Interactive HTML viewer
-├── docker-compose.yml             # Starts PostgreSQL 16, Redis 7, the backend and the frontend
-├── sample_data/                   # Synthetic FAERS-format test dataset (no real reports)
-├── code/                          # Standalone manuscript reproduction & verification scripts (see code/README.md)
-│   ├── orchestrator.py            # 13-step ingestion pipeline
-│   ├── validator.py, deduplicator.py, pipeline_*.py   # pipeline steps
-│   ├── analytics_prr.py, _ror.py, _ic.py, _ebgm.py    # disproportionality statistics
-│   ├── signal_engine.py           # 2x2 tables and four-metric signal flagging
-│   ├── graph_builder.py           # Heterogeneous drug–ADR–cohort graph construction
-│   ├── model.py                   # PediatricADRHAN (HANConv) model definition
-│   ├── gnn_trainer.py, gnn_ablation.py  # Training and ablation
-│   ├── evaluate_link_prediction.py # Held-out link-prediction evaluation (Table 12)
-│   ├── gnn_link_prediction_*.csv  # Its per-seed results and summary
-│   ├── score_table13_candidates.py # Seed-4 scoring of Dupixent and idursulfase (Table 13 provenance)
-│   ├── table13_candidate_scores.csv # All 16,344 scored CHILD-band pairs for those two drugs
-│   ├── validate_against_labels.py # Comparison of the signals with drug labels (S9 Table)
-│   ├── drug_name_to_sider.csv, label_validation_summary.csv  # Its drug-name list and aggregate output
-│   ├── predictor.py               # Candidate drug–ADR link ranking
-│   ├── config.py, database.py, .env.example  # Settings (secrets only via .env)
-│   ├── verify_statistics.py       # Recomputes every PRR, ROR, IC and EBGM in S8 Table from its counts
-│   ├── verify_signal_flags.py     # Re-checks the S8 Table flags and the 423 graph count
-│   ├── test_ebgm.py               # Tests the EBGM estimator against numerical integration
-│   ├── verify_reported_counts.py  # Re-checks manuscript counts against dataset/ and S8 Table
-│   ├── figure_sources/            # LaTeX/TikZ sources for Fig 3 and S1 Fig
+│   └── architecture/                      # System architecture blueprint deliverables
+│       ├── PulseTech_System_Architecture_A3.png      # 300-DPI A3 Neon Dark blueprint
+│       ├── PulseTech_System_Architecture_A3_Print.pdf # Vector A3 Landscape print sheet
+│       └── PulseTech_Live_Architecture_Interactive.html # Interactive HTML5/SVG flow viewer
+├── docker-compose.yml                     # Starts PostgreSQL 16, Redis 7, backend & frontend
+├── sample_data/
+│   └── FAERS_SYNTHETIC_DEMO_2025Q1/       # 7 synthetic $-delimited FAERS files + README (smoke test)
+├── code/                                  # Standalone manuscript verification scripts (code/README.md)
+│   ├── orchestrator.py                    # 13-step ingestion pipeline
+│   ├── validator.py, deduplicator.py, pipeline_*.py
+│   ├── analytics_prr.py, _ror.py, _ic.py, _ebgm.py
+│   ├── signal_engine.py, graph_builder.py, model.py, gnn_trainer.py, predictor.py
+│   ├── evaluate_link_prediction.py, gnn_link_prediction_*.csv
+│   ├── score_table13_candidates.py, table13_candidate_scores.csv
+│   ├── validate_against_labels.py, drug_name_to_sider.csv, label_validation_summary.csv
+│   ├── run_demo_smoke.py                  # Full end-to-end Docker / ASGI smoke test
+│   ├── verify_statistics.py, verify_signal_flags.py, verify_reported_counts.py, test_ebgm.py
+│   ├── figure_sources/                    # LaTeX/TikZ sources for Fig 3 and S1 Fig
 │   ├── requirements.txt
-│   └── README.md                  # Code documentation and reproducibility status
-├── dataset/                       # Database exports used to verify the manuscript
-│   └── README.md                  # What each workbook supports
-├── Submission_Figures/            # Figures as submitted (TIFF) + PNG previews
-├── Supplementary_Information/     # S1–S10 Tables (Excel) and S1 Fig
-├── CHANGELOG.md                   # Complete copyright registration & software update logs (through Dec 2026)
+│   └── README.md
+├── dataset/                               # Database verification workbooks (dataset/README.md)
+├── Submission_Figures/                    # Manuscript Figures 1-9 (TIFF & PNG)
+├── Supplementary_Information/             # S1-S10 Tables (Excel) and S1 Fig
+├── CHANGELOG.md                           # Complete copyright registration & update logs (through Dec 2026)
 ├── CITATION.cff
-├── .zenodo.json                   # Zenodo metadata (authors, licence, keywords)
-├── .gitattributes                 # keeps files byte-identical (no line-ending conversion)
-├── LICENSE                        # MIT (code)
-├── DATA_LICENSE.md                # CC BY 4.0 (data, tables, architecture figures, documents)
+├── .zenodo.json                           # Zenodo metadata (authors, licences, keywords)
+├── .gitattributes
+├── LICENSE                                # MIT (code)
+├── DATA_LICENSE.md                        # CC BY 4.0 (data, tables, architecture diagrams, docs)
 └── README.md
 ```
 
